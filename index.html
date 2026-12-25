@@ -22,7 +22,10 @@
   <header class="topbar">
     <a class="brand" href="#" aria-label="DEEP SPACE accueil"><span class="brand-mark">✦</span><span>DEEP<span class="brand-light">SPACE</span><small>INVESTIGATION CENTER</small></span></a>
     <nav class="topnav" aria-label="Navigation principale">
-      <button class="nav-link active" data-view="overview">Centre de contrôle</button>
+      <button class="nav-link active" data-view="overview">Accueil</button>
+      <button class="nav-link" data-view="explore">EXPLORE</button>
+      <button class="nav-link" data-view="simulate">SIMULATE</button>
+      <button class="nav-link" data-view="search">SEARCH</button>
       <button class="nav-link" data-view="signal">SIGNAL</button>
       <button class="nav-link" data-view="phenomena">PHENOMENA</button>
       <button class="nav-link" data-view="exoplanets">EXOPLANETS</button>
@@ -54,6 +57,29 @@
         <article class="module-card"><div class="card-top"><span class="module-icon gold">✧</span><span class="pill pill-live">BÊTA</span></div><div class="card-kicker">03 / EXOPLANETS</div><h3>EXOPLANETS</h3><p>Découvre les mondes confirmés au-delà de notre système solaire et leurs caractéristiques.</p><button class="text-button" data-go="exoplanets">Explorer les exoplanètes <span>→</span></button></article>
       </div>
       <div class="principle"><span class="principle-icon">⌖</span><div><strong>La méthode avant le mystère.</strong><p>Une anomalie n'est pas une preuve. Chaque investigation distingue les observations, les hypothèses et les explications confirmées.</p></div><span class="principle-tag">ENGAGEMENT SCIENTIFIQUE</span></div>
+    </section>
+
+    <section class="view" id="explore">
+      <div class="space-intro"><div><div class="eyebrow">DEEP SPACE / EXPLORATION LIBRE</div><h1>Explore the<br><em>Solar System.</em></h1><p>Voyage librement autour du Soleil. Sélectionne un astre pour découvrir ses caractéristiques, fais glisser pour tourner autour du système et utilise le zoom pour t'approcher.</p></div><div class="space-tip">GLISSER POUR TOURNER <span>·</span> PINCER / MOLETTE POUR ZOOMER</div></div>
+      <div class="universe-shell">
+        <canvas id="universe-canvas" aria-label="Simulation 3D interactive du système solaire"></canvas>
+        <div class="universe-topline"><span><i class="live-dot"></i> EXPLORATION 3D</span><span>MODÈLE PÉDAGOGIQUE · DISTANCES ET TAILLES NON À L'ÉCHELLE</span></div>
+        <div class="universe-controls"><button id="universe-home" type="button" aria-label="Recentrer la vue">⌂</button><button id="universe-zoom-in" type="button" aria-label="Zoom avant">+</button><button id="universe-zoom-out" type="button" aria-label="Zoom arrière">−</button><button id="universe-pause" type="button">PAUSE</button></div>
+        <div class="universe-hint" id="universe-status">Chargement de l'exploration 3D…</div>
+        <aside class="celestial-card" id="celestial-card"><div class="celestial-kicker">OBJET SÉLECTIONNÉ</div><div class="celestial-name" id="celestial-name">Le Soleil</div><div class="celestial-type" id="celestial-type">Étoile · Système solaire</div><p id="celestial-description">Notre étoile, au centre du système solaire. Sa gravité maintient les planètes sur leurs orbites.</p><div class="celestial-facts" id="celestial-facts"></div><a id="celestial-source" href="https://science.nasa.gov/sun/" target="_blank" rel="noopener noreferrer">En savoir plus auprès de la NASA ↗</a></aside>
+      </div>
+      <div class="planet-selector" id="planet-selector" aria-label="Choisir un astre"></div>
+      <p class="space-disclaimer">Cette visualisation est une représentation interactive simplifiée. Les tailles, distances et vitesses orbitales sont adaptées pour rendre le système visible à l'écran ; elles ne sont pas représentées à l'échelle. Les orbites ne prédisent pas les positions actuelles des planètes.</p>
+    </section>
+
+    <section class="view" id="simulate">
+      <div class="page-intro"><div class="eyebrow">DEEP SPACE / LABORATOIRE</div><h1>SIMULATE<span class="title-period">.</span></h1><p>Le laboratoire de simulation arrive progressivement. Il permettra de modifier des paramètres physiques et d'observer leurs effets.</p></div>
+      <div class="module-grid"><article class="module-card"><div class="card-top"><span class="module-icon">◎</span><span class="pill">À CONSTRUIRE</span></div><div class="card-kicker">SIMULATION 001</div><h3>SYSTÈMES PLANÉTAIRES</h3><p>Créer un système, modifier les orbites et observer les interactions gravitationnelles.</p></article><article class="module-card"><div class="card-top"><span class="module-icon violet">✧</span><span class="pill">À CONSTRUIRE</span></div><div class="card-kicker">SIMULATION 002</div><h3>TROUS NOIRS</h3><p>Explorer les effets de la gravité extrême et la structure d'un disque d'accrétion.</p></article><article class="module-card"><div class="card-top"><span class="module-icon gold">⌁</span><span class="pill">À CONSTRUIRE</span></div><div class="card-kicker">SIMULATION 003</div><h3>COLLISIONS COSMIQUES</h3><p>Comprendre les conséquences de collisions entre astéroïdes et corps planétaires.</p></article></div>
+    </section>
+
+    <section class="view" id="search">
+      <div class="page-intro"><div class="eyebrow">DEEP SPACE / LES GRANDES QUESTIONS</div><h1>SEARCH<span class="title-period">.</span></h1><p>Explorer les questions scientifiques ouvertes sur la vie dans l'Univers et les phénomènes cosmiques encore mal compris.</p></div>
+      <div class="module-grid"><article class="module-card"><div class="card-top"><span class="module-icon">✦</span><span class="pill">RECHERCHE ACTIVE</span></div><div class="card-kicker">QUESTION 001</div><h3>VIE EXTRATERRESTRE</h3><p>Que savons-nous des conditions nécessaires à la vie et où pourrait-on les trouver ?</p><a class="text-button" href="https://science.nasa.gov/exoplanets/" target="_blank" rel="noopener noreferrer">Explorer les exoplanètes ↗</a></article><article class="module-card"><div class="card-top"><span class="module-icon violet">⌁</span><span class="pill">RECHERCHE ACTIVE</span></div><div class="card-kicker">QUESTION 002</div><h3>SIGNES TECHNOLOGIQUES</h3><p>Comment les scientifiques recherchent-ils d'éventuelles traces de technologies au-delà de la Terre ?</p><a class="text-button" href="https://www.seti.org/" target="_blank" rel="noopener noreferrer">Découvrir SETI ↗</a></article><article class="module-card"><div class="card-top"><span class="module-icon gold">◎</span><span class="pill">EXPLORATION</span></div><div class="card-kicker">QUESTION 003</div><h3>MONDES HABITABLES</h3><p>Quelles planètes pourraient réunir certaines conditions favorables à l'eau liquide ?</p><a class="text-button" href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">Consulter le catalogue NASA ↗</a></article></div>
     </section>
 
     <section class="view" id="signal">
@@ -134,6 +160,7 @@
   <script src="signal-detrend.js"></script>
   <script src="signal-bls.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="explore.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("Service worker unavailable:", error)));

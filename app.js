@@ -179,63 +179,6 @@ async function mastInvoke(request){
   if(data.status==='ERROR')throw new Error(data.msg||'Erreur MAST');
   return Array.isArray(data)?data:(data.data||[]);
 }
-function readFitsHeader(bytes,offset){
-  const decoder=new TextDecoder('ascii');let cards=[],end=offset;
-  for(let p=offset;p+80<=bytes.length;p+=80){
-    const card=decoder.decode(bytes.subarray(p,p+80));cards.push(card);end=p+80;
-    if(card.slice(0,8).trim()==='END')break;
-  }
-  const header={};
-  for(const card of cards){
-    const key=card.slice(0,8).trim();
-    if(!key||key==='END'||card[8]!=='=')continue;
-    let value=card.slice(10).split('/')[0].trim();
-    if(value.startsWith("'"))value=value.slice(1,value.lastIndexOf("'"));
-    else if(value==='T')value=true;else if(value==='F')value=false;else if(value!=='')value=Number(value);
-    header[key]=value;
-  }
-  return {header,dataOffset:Math.ceil(end/2880)*2880};
-}
-function parseTessFits(buffer){
-  const bytes=new Uint8Array(buffer),view=new DataView(buffer);let offset=0,table=null;
-  while(offset+2880<=bytes.length){
-    const parsed=readFitsHeader(bytes,offset),h=parsed.header;
-    const dataBytes=Number(h.NAXIS1||0)*Number(h.NAXIS2||0);
-    if(h.XTENSION==='BINTABLE'&&h.NAXIS1&&h.NAXIS2){table={header:h,offset:parsed.dataOffset,rowLength:Number(h.NAXIS1),rows:Number(h.NAXIS2)};break;}
-    offset=parsed.dataOffset+Math.ceil(dataBytes/2880)*2880;
-  }
-  if(!table)throw new Error('Aucune table FITS BINTABLE trouvée.');
-  const columns=[];let colOffset=0;
-  for(let i=1;i<=Number(table.header.TFIELDS||0);i++){
-    const name=String(table.header['TTYPE'+i]||'').trim().toUpperCase();
-    const form=String(table.header['TFORM'+i]||'').trim().toUpperCase();
-    const match=form.match(/^(\d*)([A-Z])(?:\(.*\))?$/);if(!match)continue;
-    const repeat=Number(match[1]||1),code=match[2],sizes={L:1,B:1,I:2,J:4,K:8,A:1,E:4,D:8,C:8,M:16};
-    const size=(sizes[code]||0)*repeat;
-    columns.push({name,offset:colOffset,repeat,code,size});colOffset+=size;
-  }
-  const find=name=>columns.find(c=>c.name===name);
-  const timeCol=find('TIME'),fluxCol=find('PDCSAP_FLUX')||find('SAP_FLUX'),qualityCol=find('QUALITY');
-  if(!timeCol||!fluxCol)throw new Error('Le fichier ne contient pas TIME et SAP_FLUX/PDCSAP_FLUX.');
-  function numberAt(row,col){
-    const p=table.offset+row*table.rowLength+col.offset;
-    if(col.code==='D')return view.getFloat64(p,false);
-    if(col.code==='E')return view.getFloat32(p,false);
-    if(col.code==='J')return view.getInt32(p,false);
-    if(col.code==='I')return view.getInt16(p,false);
-    if(col.code==='K')return Number(view.getBigInt64(p,false));
-    return NaN;
-  }
-  const points=[];let rejectedQuality=0,rejectedNaN=0;
-  for(let i=0;i<table.rows;i++){
-    const t=numberAt(i,timeCol),y=numberAt(i,fluxCol),q=qualityCol?numberAt(i,qualityCol):0;
-    if(!Number.isFinite(t)||!Number.isFinite(y)||t<0){rejectedNaN++;continue;}
-    if(qualityCol&&q!==0){rejectedQuality++;continue;}
-    points.push({t,y,quality:q});
-  }
-  if(points.length<10)throw new Error('Moins de 10 mesures valides après les contrôles qualité.');
-  return {points,fluxName:fluxCol.name,total:table.rows,rejectedQuality,rejectedNaN};
-}
 async function loadTessObservation(button){
   const obsid=button.dataset.obsid,tic=button.dataset.tic;
   if(!obsid){archiveStatus.textContent='Identifiant d’observation manquant dans la réponse MAST.';return;}
@@ -247,7 +190,7 @@ async function loadTessObservation(button){
     archiveStatus.textContent='Téléchargement de '+product.productFilename+'…';
     const url='https://mast.stsci.edu/api/v0.1/Download/file?uri='+encodeURIComponent(product.dataURI);
     const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement FITS impossible (HTTP '+response.status+').');
-    const parsed=parseTessFits(await response.arrayBuffer());
+    const parsed=window.parseTessFits(await response.arrayBuffer());
     parsedRows=parsed.points.map(p=>[p.t,p.y]);currentFileLabel=product.productFilename;currentSourceMeta={kind:'TESS / MAST',tic,obsid,title:button.dataset.title||'',sector:button.dataset.sector||'',start:button.dataset.start||'',end:button.dataset.end||'',filename:product.productFilename,fluxName:parsed.fluxName,total:parsed.total,rejectedQuality:parsed.rejectedQuality,rejectedNaN:parsed.rejectedNaN};
     lastReport=null;analyzeButton.disabled=false;
     document.getElementById('file-name').textContent=product.productFilename+' · '+parsed.points.length.toLocaleString('fr-FR')+' points';

@@ -111,3 +111,23 @@
 .universe-shell:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#02040a55 100%);mix-blend-mode:screen}
 #universe-canvas{z-index:0}
 @media(max-width:700px){.planet-selector{flex-wrap:nowrap;align-items:center}.planet-group-label{flex:0 0 auto;padding:0 5px}.planet-selector button{flex:0 0 auto}}
+
+
+/* Spacecraft pilot mode */
+#universe-flight[aria-pressed="true"]{border-color:#5be2e2aa;color:#5be2e2;background:#123047}
+.flight-panel{position:absolute;z-index:4;left:18px;top:62px;width:min(270px,calc(100% - 36px));padding:15px;border:1px solid #6da9d866;border-radius:12px;background:#07101feF;backdrop-filter:blur(16px);box-shadow:0 16px 42px #0008}
+.flight-panel[hidden]{display:none}
+.flight-head{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#8da9ca;font:600 9px 'Space Grotesk';letter-spacing:1px}
+.flight-head label{font:500 9px 'DM Sans';letter-spacing:.5px}
+.flight-head strong{color:#5be2e2;margin-left:4px}
+#flight-speed{width:100%;margin:13px 0;accent-color:#5be2e2}
+.flight-help{color:#8fa4c1;font-size:9px;line-height:1.5;margin-bottom:10px}
+.flight-pad{display:grid;grid-template-columns:repeat(3,38px);gap:6px;justify-content:center}
+.flight-pad button{height:36px;border:1px solid #6686a955;border-radius:8px;background:#12243a;color:#d9eaff;font-size:12px;touch-action:none;user-select:none}
+.flight-pad button[data-flight="forward"]{grid-column:2;grid-row:1}
+.flight-pad button[data-flight="left"]{grid-column:1;grid-row:2}
+.flight-pad button[data-flight="down"]{grid-column:2;grid-row:2}
+.flight-pad button[data-flight="right"]{grid-column:3;grid-row:2}
+.flight-pad button[data-flight="back"]{grid-column:2;grid-row:3}
+.flight-pad button.is-held{background:#1b5261;border-color:#5be2e2;color:#fff;box-shadow:0 0 15px #5be2e244}
+@media(max-width:700px){.flight-panel{top:55px;left:10px;width:210px;padding:11px}.flight-pad{grid-template-columns:repeat(3,34px)}.flight-pad button{height:32px}.universe-controls{flex-wrap:wrap;max-width:calc(100% - 20px)}.universe-controls button{height:33px;min-width:34px}}

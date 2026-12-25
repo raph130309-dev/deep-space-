@@ -1,2 +1,43 @@
-# deep-space-
-Application de recherche de l'espace 
+# DEEP SPACE
+
+**Investigate the unknown.**
+
+DEEP SPACE est un prototype de plateforme d'exploration et d'investigation scientifique de l'Univers. Le projet vise à rendre les données astronomiques accessibles au grand public, sans confondre anomalie, hypothèse et découverte confirmée.
+
+## Prototype actuel
+
+- Centre de contrôle responsive.
+- Navigation entre le centre de contrôle, SIGNAL et les enquêtes guidées.
+- SIGNAL : import local d'un fichier CSV avec une colonne temps et une colonne luminosité.
+- Détection exploratoire de valeurs atypiques avec médiane et écart absolu médian (MAD).
+- Visualisation de la courbe et export d'un rapport CSV.
+- Les fichiers importés sont traités dans le navigateur ; ils ne sont pas envoyés à un serveur.
+
+## Essayer SIGNAL
+
+1. Ouvrir l'application.
+2. Aller dans **SIGNAL**.
+3. Importer le fichier `data/demo-light-curve.csv` du dépôt.
+4. Laisser les index de colonnes à `0` pour le temps et `1` pour la luminosité.
+5. Lancer l'analyse.
+
+Le jeu de données est synthétique et sert uniquement à tester l'interface. Il ne constitue pas une observation astronomique réelle.
+
+## Publication
+
+Le site est un prototype statique (HTML, CSS, JavaScript). Il peut être publié gratuitement avec GitHub Pages depuis la branche `main`, dossier `/(root)`.
+
+Après activation de GitHub Pages, l'URL attendue est :
+
+`https://raph130309-dev.github.io/deep-space-/`
+
+## Limites scientifiques
+
+Le détecteur actuel est une démonstration statistique préliminaire. Il ne classifie pas les phénomènes astrophysiques, ne valide pas les événements TESS et ne permet pas de conclure à une découverte. La prochaine étape scientifique consiste à intégrer des données publiques TESS avec provenance et contrôles qualité, puis à confronter les résultats aux catalogues et aux explications connues.
+
+## Structure
+
+- `index.html` — structure de l'application.
+- `styles.css` — interface responsive.
+- `app.js` — navigation et analyse CSV locale.
+- `data/demo-light-curve.csv` — données synthétiques de démonstration.

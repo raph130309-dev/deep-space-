@@ -59,38 +59,37 @@
           if(depth<=0)continue;
           const score=(-inSum)/(sigma*Math.sqrt(inCount*outCount/n));
           if(!best||score>best.snr){
-            // A periodic candidate must be sampled in at least two distinct cycles.
-            // This prevents one isolated dip from masquerading as a repeating event.
-            const cycleFlux=new Map(),cycleOutside=new Map();
-            for(let i=0;i<n;i++){
-              const cycle=Math.floor((times[i]-times[0])/period);
-              let phase=((times[i]-times[0])*frequency)%1;
-              if(phase<0)phase+=1;
-              const bin=Math.min(bins-1,Math.floor(phase*bins));
-              const inside=(bin-start+bins)%bins<width;
-              const target=inside?cycleFlux:cycleOutside;
-              if(!target.has(cycle))target.set(cycle,[]);
-              target.get(cycle).push(residual[i]);
-            }
-            // Require a genuine dip relative to that same cycle's local baseline.
-            // This prevents one event plus unrelated noise from looking recurrent.
-            const supportedCycles=[];
-            let eligibleCycles=0;
-            for(const [cycle,insideValues] of cycleFlux){
-              const outsideValues=cycleOutside.get(cycle)||[];
-              if(insideValues.length<3||outsideValues.length<3)continue;
-              eligibleCycles++;
-              const localDepth=median(outsideValues)-median(insideValues);
-              if(localDepth>Math.max(depth*0.5,sigma*3))supportedCycles.push(cycle);
-            }
-            // Require the dip to recur in most adequately sampled cycles,
-            // not merely in two chance noise fluctuations.
-            if(supportedCycles.length<2||supportedCycles.length/Math.max(1,eligibleCycles)<0.7)continue;
             const phaseCenter=((start+width/2)/bins)%1;
-            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:supportedCycles.length,phaseBins:bins,periodsScanned:count};
+            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,phaseBins:bins,periodsScanned:count};
           }
         }
       }
+    }
+    if(best){
+      const cycleFlux=new Map(),cycleOutside=new Map();
+      const start=Math.floor(best.phase*bins-best.duration/best.period*bins/2);
+      const width=Math.max(1,Math.round(best.duration/best.period*bins));
+      for(let i=0;i<n;i++){
+        const cycle=Math.floor((times[i]-times[0])/best.period);
+        let phase=((times[i]-times[0])/best.period)%1;
+        if(phase<0)phase+=1;
+        const bin=Math.min(bins-1,Math.floor(phase*bins));
+        const inside=(bin-start+bins)%bins<width;
+        const target=inside?cycleFlux:cycleOutside;
+        if(!target.has(cycle))target.set(cycle,[]);
+        target.get(cycle).push(residual[i]);
+      }
+      const supportedCycles=[];
+      let eligibleCycles=0;
+      for(const [cycle,insideValues] of cycleFlux){
+        const outsideValues=cycleOutside.get(cycle)||[];
+        if(insideValues.length<3||outsideValues.length<3)continue;
+        eligibleCycles++;
+        const localDepth=median(outsideValues)-median(insideValues);
+        if(localDepth>Math.max(best.depth*0.5,sigma*3))supportedCycles.push(cycle);
+      }
+      if(supportedCycles.length<2||supportedCycles.length/Math.max(1,eligibleCycles)<0.7)best=null;
+      else best.observedTransitCycles=supportedCycles.length;
     }
     if(!best)return {status:'no-candidate',validation:'not-validated',pointsUsed:n,periodsScanned:count,baseline,cadence,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},reason:'Aucun creux périodique exploitable trouvé dans la plage testée.'};
     return {status:'candidate',validation:'not-validated',interpretation:'candidate-only',...best,pointsUsed:n,baseline,cadence,minPeriod,maxPeriod,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},method:'BLS simplifié par repliement de phase et fenêtres rectangulaires',warning:'Un signal périodique peut aussi provenir de la variabilité stellaire, d’un artefact instrumental ou d’un effet d’échantillonnage. Ce résultat n’est pas une confirmation de transit.'};

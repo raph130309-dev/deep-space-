@@ -24,3 +24,12 @@
 
 .metric-row{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:560px){.metric-row{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:auto}}
+
+.known-planets{margin-top:15px;padding:14px;border:1px solid #5be2e233;border-radius:9px;background:#0a1725}
+.known-title{font:600 12px 'Space Grotesk';color:var(--cyan);margin-bottom:7px}
+.known-planets p{font-size:10px;line-height:1.6;color:var(--muted);margin:6px 0 10px}
+.known-planet{padding:10px 0;border-top:1px solid var(--line)}
+.known-planet strong{display:block;font-size:11px;color:var(--text)}
+.known-planet small{display:block;margin-top:5px;font-size:9px;line-height:1.5;color:var(--muted)}
+.known-planets>a{font-size:10px;color:var(--cyan);text-decoration:none}
+.known-planets>a:hover{text-decoration:underline}

@@ -1,7 +1,7 @@
 (function(root){
   function detectDelimiter(text){
-    const firstRecord=String(text).replace(/^\\uFEFF/,'').split(/\\r?\\n/).find(line=>line.trim())||'';
-    const counts={',':0,';':0,'\\t':0};
+    const firstRecord=String(text).replace(/^\uFEFF/,'').split(/\r?\n/).find(line=>line.trim())||'';
+    const counts={',':0,';':0,'\t':0};
     let quoted=false;
     for(let i=0;i<firstRecord.length;i++){
       const ch=firstRecord[i];
@@ -9,12 +9,11 @@
       if(ch==='"'){quoted=!quoted;continue;}
       if(!quoted&&Object.prototype.hasOwnProperty.call(counts,ch))counts[ch]++;
     }
-    return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][1]>0
-      ?Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0]
-      :',';
+    const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    return ranked[0][1]>0?ranked[0][0]:',';
   }
   function parseCSV(text){
-    const source=String(text).replace(/^\\uFEFF/,'');
+    const source=String(text).replace(/^\uFEFF/,'');
     const delimiter=detectDelimiter(source);
     const rows=[];
     let row=[],field='',quoted=false;
@@ -25,8 +24,8 @@
         else quoted=!quoted;
       }else if(ch===delimiter&&!quoted){
         row.push(field.trim());field='';
-      }else if((ch==='\\n'||ch==='\\r')&&!quoted){
-        if(ch==='\\r'&&source[i+1]==='\\n')i++;
+      }else if((ch==='\n'||ch==='\r')&&!quoted){
+        if(ch==='\r'&&source[i+1]==='\n')i++;
         row.push(field.trim());field='';
         if(row.some(value=>value!==''))rows.push(row);
         row=[];

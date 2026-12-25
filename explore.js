@@ -94,8 +94,9 @@ function addAtmosphere(mesh,color,scale=1.09,opacity=.16){
  const glow=new THREE.Mesh(new THREE.SphereGeometry(mesh.geometry.parameters.radius*scale,48,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));mesh.add(glow);
 }
 function addMoon(parent,moon){
+ const orbit=new THREE.Mesh(new THREE.RingGeometry(moon.distance-.008,moon.distance+.008,96),new THREE.MeshBasicMaterial({color:0x9bb4d3,transparent:true,opacity:.2,side:THREE.DoubleSide}));orbit.rotation.x=Math.PI/2;parent.add(orbit);
  const pivot=new THREE.Group();parent.add(pivot);
- const geometry=new THREE.SphereGeometry(moon.size,24,18),mat=new THREE.MeshStandardMaterial({map:makeSurfaceTexture('rock',moon.color),roughness:1});
+ const geometry=new THREE.SphereGeometry(moon.size,32,24),mat=new THREE.MeshStandardMaterial({map:makeSurfaceTexture('rock',moon.color),roughness:1});
  const mesh=new THREE.Mesh(geometry,mat);mesh.position.x=moon.distance;pivot.add(mesh);mesh.userData.body=moon;objects.push(mesh);moon.pivot=pivot;moon.mesh=mesh;moon.parentPivot=parent;
 }
 async function start(){
@@ -112,13 +113,13 @@ async function start(){
   const sunMat=new THREE.MeshBasicMaterial({color:0xffc36c});const sun=new THREE.Mesh(new THREE.SphereGeometry(3.2,96,64),sunMat);scene.add(sun);sun.userData.body=bodies[0];objects.push(sun);
   const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(4.5,48,32),new THREE.MeshBasicMaterial({color:0xffa43a,transparent:true,opacity:.16,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));sun.add(sunGlow);
   const corona=new THREE.Mesh(new THREE.SphereGeometry(6.4,48,32),new THREE.MeshBasicMaterial({color:0xf28c38,transparent:true,opacity:.035,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));sun.add(corona);
-  const planetGroups={};
+  const planetGroups={},planetMeshes={};
   bodies.slice(1).forEach(body=>{
    const orbit=new THREE.Mesh(new THREE.RingGeometry(body.distance-.012,body.distance+.012,192),new THREE.MeshBasicMaterial({color:0x7895bd,transparent:true,opacity:.19,side:THREE.DoubleSide}));orbit.rotation.x=Math.PI/2;scene.add(orbit);
    const pivot=new THREE.Group();scene.add(pivot);planetGroups[body.id]=pivot;
    const texture=makeSurfaceTexture(body.kind,body.color);
    const mat=new THREE.MeshStandardMaterial({map:texture,roughness:body.kind==='earth'?.72:.92,metalness:0});
-   const planet=new THREE.Mesh(new THREE.SphereGeometry(body.size,64,48),mat);planet.position.x=body.distance;pivot.add(planet);planet.userData.body=body;objects.push(planet);body.pivot=pivot;body.mesh=planet;
+   const planet=new THREE.Mesh(new THREE.SphereGeometry(body.size,64,48),mat);planet.position.x=body.distance;pivot.add(planet);planet.userData.body=body;objects.push(planet);body.pivot=pivot;body.mesh=planet;planetMeshes[body.id]=planet;
    if(body.id==='earth'){addAtmosphere(planet,0x3a9dff,1.12,.22);const clouds=new THREE.Mesh(new THREE.SphereGeometry(body.size*1.012,48,32),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.10,roughness:1}));planet.add(clouds);body.clouds=clouds;}
    if(body.id==='venus')addAtmosphere(planet,0xe9a75c,1.1,.18);
    if(body.id==='neptune'||body.id==='uranus')addAtmosphere(planet,0x4c9dff,1.08,.16);
@@ -129,9 +130,9 @@ async function start(){
    }
    if(body.id==='uranus'){planet.rotation.z=Math.PI*.48;}
   });
-  moons.forEach(moon=>addMoon(planetGroups[moon.parent],moon));
+  moons.forEach(moon=>addMoon(planetMeshes[moon.parent],moon));
   raycaster=new THREE.Raycaster();pointer=new THREE.Vector2();
-  canvas.addEventListener('pointerup',event=>{const rect=canvas.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(objects,false)[0];if(hit)selectBody(hit.object.userData.body);});
+  let pointerDown=null;canvas.addEventListener('pointerdown',event=>{pointerDown={x:event.clientX,y:event.clientY};});canvas.addEventListener('pointerup',event=>{if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>7){pointerDown=null;return;}pointerDown=null;const rect=canvas.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(objects,false)[0];if(hit)selectBody(hit.object.userData.body);});
   const resize=()=>{const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height,false);};resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);window.addEventListener('resize',resize);resize();
   document.getElementById('universe-home').addEventListener('click',()=>{camera.position.set(0,34,76);controls.target.set(0,0,0);controls.update();});
   document.getElementById('universe-zoom-in').addEventListener('click',()=>{camera.position.multiplyScalar(.82);controls.update();});

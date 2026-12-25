@@ -71,14 +71,12 @@
     }
     for(const candidate of topCandidates){
       const cycleFlux=new Map(),cycleOutside=new Map();
-      const start=Math.floor(candidate.phase*bins-candidate.duration/candidate.period*bins/2);
-      const width=Math.max(1,Math.round(candidate.duration/candidate.period*bins));
+      const halfDuration=candidate.duration/candidate.period/2;
       for(let i=0;i<n;i++){
-        const cycle=Math.floor((times[i]-times[0])/candidate.period);
-        let phase=((times[i]-times[0])/candidate.period)%1;
-        if(phase<0)phase+=1;
-        const bin=Math.min(bins-1,Math.floor(phase*bins));
-        const inside=(bin-start+bins)%bins<width;
+        const elapsed=(times[i]-times[0])/candidate.period;
+        const cycle=Math.round(elapsed-candidate.phase);
+        const phaseOffset=elapsed-(cycle+candidate.phase);
+        const inside=Math.abs(phaseOffset)<=halfDuration;
         const target=inside?cycleFlux:cycleOutside;
         if(!target.has(cycle))target.set(cycle,[]);
         target.get(cycle).push(residual[i]);

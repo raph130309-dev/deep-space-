@@ -21,3 +21,6 @@
 .archive-result{flex-wrap:wrap}
 .archive-result>div{flex:1;min-width:150px}
 @media(max-width:560px){.load-tess{width:100%}}
+
+.metric-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:560px){.metric-row{grid-template-columns:1fr 1fr}.metric:last-child{grid-column:auto}}

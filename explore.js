@@ -45,7 +45,7 @@ function makeSelector(){
  });
 }
 makeSelector();showBody(bodies[0]);
-let THREE,controls,renderer,scene,camera,raycaster,pointer,objects=[],selected=bodies[0],paused=false,frame=0,resizeObserver;
+let THREE,controls,renderer,scene,camera,raycaster,pointer,objects=[],selected=bodies[0],paused=false,frame=0,resizeObserver,flightMode=false,flightSpeed=1;\nconst flightInput=new Set();\nconst flightKeys={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',arrowleft:'left',d:'right',arrowright:'right',r:'up',f:'down'};
 function selectBody(body){
  selected=body;showBody(body);
  const item=objects.find(o=>o.userData.body.id===body.id);
@@ -138,9 +138,14 @@ async function start(){
   document.getElementById('universe-zoom-in').addEventListener('click',()=>{camera.position.multiplyScalar(.82);controls.update();});
   document.getElementById('universe-zoom-out').addEventListener('click',()=>{camera.position.multiplyScalar(1.22);controls.update();});
   document.getElementById('universe-pause').addEventListener('click',event=>{paused=!paused;event.currentTarget.textContent=paused?'REPRENDRE':'PAUSE';});
+  const flightButton=document.getElementById('universe-flight'),flightPanel=document.getElementById('flight-panel'),speedInput=document.getElementById('flight-speed'),speedValue=document.getElementById('flight-speed-value');
+  flightButton.addEventListener('click',()=>{flightMode=!flightMode;flightButton.setAttribute('aria-pressed',String(flightMode));flightButton.textContent=flightMode?'PILOTAGE ACTIF':'PILOTAGE';flightPanel.hidden=!flightMode;status.textContent=flightMode?'Mode pilotage · maintiens les commandes pour te déplacer':'Exploration libre · glisse pour tourner';});
+  speedInput.addEventListener('input',()=>{flightSpeed=Number(speedInput.value);speedValue.textContent=flightSpeed+'×';});
+  document.querySelectorAll('[data-flight]').forEach(button=>{const key=button.dataset.flight;button.addEventListener('pointerdown',event=>{event.preventDefault();flightInput.add(key);button.classList.add('is-held');});const release=()=>{flightInput.delete(key);button.classList.remove('is-held');};button.addEventListener('pointerup',release);button.addEventListener('pointerleave',release);button.addEventListener('pointercancel',release);});
+  window.addEventListener('keydown',event=>{const key=event.key.toLowerCase(),action=flightKeys[key];if(flightMode&&action){event.preventDefault();flightInput.add(action);}});window.addEventListener('keyup',event=>{const action=flightKeys[event.key.toLowerCase()];if(action)flightInput.delete(action);});
   status.textContent='Exploration 3D · sélectionne une planète ou une lune · glisse pour voyager';
   const clock=new THREE.Clock();
-  const animate=()=>{frame=requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(!paused){sun.rotation.y+=delta*.035;bodies.slice(1).forEach(body=>{body.pivot.rotation.y+=delta*body.speed*.12;body.mesh.rotation.y+=delta*.12;if(body.clouds)body.clouds.rotation.y+=delta*.15;});moons.forEach(moon=>{moon.pivot.rotation.y+=delta*(moon.parent==='jupiter'?.5:.24);});}controls.update();renderer.render(scene,camera);};animate();
+  const animate=()=>{frame=requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(flightMode&&flightInput.size){const step=delta*flightSpeed*5,move=new THREE.Vector3();if(flightInput.has('forward'))move.z-=step;if(flightInput.has('back'))move.z+=step;if(flightInput.has('left'))move.x-=step;if(flightInput.has('right'))move.x+=step;if(flightInput.has('up'))move.y+=step;if(flightInput.has('down'))move.y-=step;move.applyQuaternion(camera.quaternion);camera.position.add(move);controls.target.add(move);}if(!paused){sun.rotation.y+=delta*.035;bodies.slice(1).forEach(body=>{body.pivot.rotation.y+=delta*body.speed*.12;body.mesh.rotation.y+=delta*.12;if(body.clouds)body.clouds.rotation.y+=delta*.15;});moons.forEach(moon=>{moon.pivot.rotation.y+=delta*(moon.parent==='jupiter'?.5:.24);});}controls.update();renderer.render(scene,camera);};animate();
  }catch(error){console.warn('3D explorer unavailable',error);fallback('Mode 3D indisponible · fiches des astres accessibles');}
 }
 document.querySelector('[data-view="explore"]')?.addEventListener('click',()=>{if(!renderer&&!frame)start();});

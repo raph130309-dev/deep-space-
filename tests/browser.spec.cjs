@@ -42,6 +42,12 @@ test('navigation, SIGNAL demo analysis, PHENOMENA dossier and EXOPLANETS search 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(baseURL);
 
+  await page.getByRole('button', { name: 'EXPLORE' }).click();
+  await expect(page.locator('#explore')).toHaveClass(/active/);
+  await expect(page.locator('#planet-selector button')).toHaveCount(9);
+  await page.locator('#planet-selector button[data-body="mars"]').click();
+  await expect(page.locator('#celestial-name')).toContainText('Mars');
+
   await page.getByRole('button', { name: 'PHENOMENA' }).click();
   await expect(page.locator('#phenomena')).toHaveClass(/active/);
   await page.locator('#phenomena-title').fill('Lumière observée');

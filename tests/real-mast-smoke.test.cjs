@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseTessFits } = require('../fits-parser.js');
+const { searchBLS } = require('../signal-bls.js');
 
 // Public example used in the official STScI tutorial for reading a TESS light curve.
 const FITS_URL = 'https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/tess2018206045859-s0001-0000000025155310-0120-s_lc.fits';
@@ -75,12 +76,17 @@ test('parses several real TESS sectors for the same TIC target', async () => {
     if (!fileResponse.ok) continue;
     const result = parseTessFits(await fileResponse.arrayBuffer());
     assert.ok(result.points.length > 100, 'Expected usable cadences in ' + product.productFilename);
+    const bls = searchBLS(result.points);
     parsedSectors.push({
       obsid,
       sector: observation.sequence_number,
       filename: product.productFilename,
       cadences: result.points.length,
-      fluxName: result.fluxName
+      fluxName: result.fluxName,
+      blsStatus: bls.status,
+      candidatePeriod: bls.status === 'candidate' ? Number(bls.period.toFixed(5)) : null,
+      candidateSnr: bls.status === 'candidate' ? Number(bls.snr.toFixed(2)) : null,
+      validation: bls.validation || 'not-applicable'
     });
   }
   assert.ok(parsedSectors.length >= 2, 'Could parse only ' + parsedSectors.length + ' real TESS light curve(s); expected at least two.');

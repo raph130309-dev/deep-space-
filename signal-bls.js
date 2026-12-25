@@ -61,18 +61,25 @@
           if(!best||score>best.snr){
             // A periodic candidate must be sampled in at least two distinct cycles.
             // This prevents one isolated dip from masquerading as a repeating event.
-            const observedCycles=new Set();
+            const cycleFlux=new Map();
             for(let i=0;i<n;i++){
               let phase=((times[i]-times[0])*frequency)%1;
               if(phase<0)phase+=1;
               const bin=Math.min(bins-1,Math.floor(phase*bins));
               if((bin-start+bins)%bins<width){
-                observedCycles.add(Math.floor((times[i]-times[0])/period));
+                const cycle=Math.floor((times[i]-times[0])/period);
+                if(!cycleFlux.has(cycle))cycleFlux.set(cycle,[]);
+                cycleFlux.get(cycle).push(residual[i]);
               }
             }
-            if(observedCycles.size<2)continue;
+            // Count a cycle only when its own in-window median is meaningfully
+            // below the local zero level; mere phase coverage is not a repeat.
+            const supportedCycles=[...cycleFlux.values()].filter(values=>
+              values.length>=2&&median(values)<-Math.max(depth*0.25,sigma*2)
+            );
+            if(supportedCycles.length<2)continue;
             const phaseCenter=((start+width/2)/bins)%1;
-            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:observedCycles.size,phaseBins:bins,periodsScanned:count};
+            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:supportedCycles.length,phaseBins:bins,periodsScanned:count};
           }
         }
       }

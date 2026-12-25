@@ -8,7 +8,7 @@ const analyzeButton=document.getElementById('analyze-button');
 const demoButton=document.getElementById('demo-button');
 let parsedRows=[],lastReport=null,currentFileLabel='',currentSourceMeta=null;
 function parseCSV(text){
-  return String(text).replace(/^\uFEFF/,'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>line.split(/[;,\t]/).map(v=>v.trim().replace(/^"|"$/g,'')));
+  return window.DeepSpaceCSV.parseCSV(text);
 }
 function setDataset(text,label){
   currentSourceMeta=null;

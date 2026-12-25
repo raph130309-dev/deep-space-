@@ -56,3 +56,15 @@ test('marque une série bruitée comme non validée sans prétendre confirmer un
   assert.equal(result.validation,'not-validated');
   if(result.status==='candidate')assert.equal(result.interpretation,'candidate-only');
 });
+
+test('rejette un creux isolé qui ne se répète pas sur plusieurs cycles',()=>{
+  const points=[];
+  for(let i=0;i<1800;i++){
+    const t=i*0.01;
+    const isolatedDip=t>=5.0&&t<5.12;
+    const noise=0.00015*Math.sin(i*1.713)+0.0001*Math.cos(i*0.391);
+    points.push({t,y:1+(isolatedDip?-0.025:0)+noise});
+  }
+  const result=searchBLS(points,{minPeriod:1,maxPeriod:4});
+  assert.notEqual(result.status,'candidate','an isolated event must not be reported as a repeating BLS candidate');
+});

@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "DEEP SPACE — Investigation Center",
+  "short_name": "DEEP SPACE",
+  "description": "Explore, analyze and investigate the unknown with scientific data.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "icons": [
+    {
+      "src": "icons/deep-space.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

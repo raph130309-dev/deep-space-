@@ -7,12 +7,15 @@
     const clean=(points||[]).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y)).slice().sort((a,b)=>a.t-b.t);
     const n=clean.length;
     if(n<100)return {status:'insufficient-data',validation:'not-validated',pointsUsed:n,reason:'Au moins 100 mesures sont nécessaires pour cette recherche exploratoire.'};
-    const times=clean.map(p=>p.t),flux=clean.map(p=>p.y);
+    const detrendApi=(typeof module!=='undefined'&&module.exports)?require('./signal-detrend.js'):root.DeepSpaceDetrend;
+    const detrending=options.detrend===false?{status:'disabled',points:clean,bins:0,method:'désactivé'}:detrendApi.detrendLightCurve(clean,{bins:options.detrendBins});
+    const analyzed=detrending.points||clean;
+    const times=analyzed.map(p=>p.t),flux=analyzed.map(p=>p.y);
     const baseline=times[n-1]-times[0];
     const cadence=median(times.slice(1).map((t,i)=>t-times[i]));
     const minPeriod=Math.max(Number(options.minPeriod)||0,cadence*10,baseline/1000);
     const maxPeriod=Math.min(Number(options.maxPeriod)||baseline/2,baseline/2);
-    if(!(baseline>0&&maxPeriod>minPeriod))return {status:'insufficient-baseline',validation:'not-validated',pointsUsed:n,reason:'La durée de la série est trop courte pour la plage de périodes.'};
+    if(!(baseline>0&&maxPeriod>minPeriod))return {status:'insufficient-baseline',validation:'not-validated',pointsUsed:n,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},reason:'La durée de la série est trop courte pour la plage de périodes.'};
     const bins=Math.max(120,Math.min(240,Number(options.phaseBins)||180));
     const oversampling=Math.max(3,Math.min(8,Number(options.oversampling)||5));
     const fMin=1/maxPeriod,fMax=1/minPeriod;
@@ -74,8 +77,8 @@
         }
       }
     }
-    if(!best)return {status:'no-candidate',validation:'not-validated',pointsUsed:n,periodsScanned:count,baseline,cadence,reason:'Aucun creux périodique exploitable trouvé dans la plage testée.'};
-    return {status:'candidate',validation:'not-validated',interpretation:'candidate-only',...best,pointsUsed:n,baseline,cadence,minPeriod,maxPeriod,method:'BLS simplifié par repliement de phase et fenêtres rectangulaires',warning:'Un signal périodique peut aussi provenir de la variabilité stellaire, d’un artefact instrumental ou d’un effet d’échantillonnage. Ce résultat n’est pas une confirmation de transit.'};
+    if(!best)return {status:'no-candidate',validation:'not-validated',pointsUsed:n,periodsScanned:count,baseline,cadence,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},reason:'Aucun creux périodique exploitable trouvé dans la plage testée.'};
+    return {status:'candidate',validation:'not-validated',interpretation:'candidate-only',...best,pointsUsed:n,baseline,cadence,minPeriod,maxPeriod,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},method:'BLS simplifié par repliement de phase et fenêtres rectangulaires',warning:'Un signal périodique peut aussi provenir de la variabilité stellaire, d’un artefact instrumental ou d’un effet d’échantillonnage. Ce résultat n’est pas une confirmation de transit.'};
   }
   const api={searchBLS};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;

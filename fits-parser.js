@@ -16,7 +16,8 @@ function readFitsHeader(bytes,offset){
   return {header,dataOffset:Math.ceil(end/2880)*2880};
 }
 function parseTessFits(buffer){
-  const bytes=new Uint8Array(buffer),view=new DataView(buffer);let offset=0,table=null;
+  const raw=buffer instanceof ArrayBuffer?buffer:buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength);
+  const bytes=new Uint8Array(raw),view=new DataView(raw);let offset=0,table=null;
   while(offset+2880<=bytes.length){
     const parsed=readFitsHeader(bytes,offset),h=parsed.header;
     const dataBytes=Number(h.NAXIS1||0)*Number(h.NAXIS2||0);

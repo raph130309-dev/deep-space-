@@ -1,0 +1,45 @@
+name: Prototype checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Check required project files
+        run: |
+          test -s index.html
+          test -s app.js
+          test -s styles.css
+          test -s data/demo-light-curve.csv
+      - name: Validate HTML structure
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              def error(self, message):
+                  raise RuntimeError(message)
+          parser = Check()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          parser.close()
+          print("HTML parsed successfully")
+          PY
+      - name: Check CSS brace balance
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          css = Path("styles.css").read_text(encoding="utf-8")
+          if css.count("{") != css.count("}"):
+              raise SystemExit("Unbalanced CSS braces")
+          print("CSS braces balanced")
+          PY

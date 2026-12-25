@@ -33,3 +33,19 @@
 .known-planet small{display:block;margin-top:5px;font-size:9px;line-height:1.5;color:var(--muted)}
 .known-planets>a{font-size:10px;color:var(--cyan);text-decoration:none}
 .known-planets>a:hover{text-decoration:underline}
+
+.dossier{margin-top:16px;padding:17px;border:1px solid #6ea8ff35;border-radius:10px;background:#0a1423}
+.dossier-heading{display:flex;align-items:center;margin-bottom:14px}
+.dossier-heading h3{display:inline;margin:0;font:500 16px 'Space Grotesk'}
+.dossier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dossier-field{min-width:0;padding:10px;background:#101d30;border:1px solid var(--line);border-radius:7px}
+.dossier-field small{display:block;color:var(--muted);font-size:9px;margin-bottom:5px}
+.dossier-field strong{display:block;color:var(--text);font-size:10px;overflow-wrap:anywhere;line-height:1.5}
+.dossier h4{font:500 12px 'Space Grotesk';margin:18px 0 9px}
+.dossier-table-wrap{overflow-x:auto}
+.dossier-table{width:100%;border-collapse:collapse;font-size:10px;text-align:left}
+.dossier-table th,.dossier-table td{padding:9px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dossier-table th{color:var(--cyan);font-weight:600}
+.dossier-table td{color:var(--muted)}
+.dossier-caveat{font-size:10px;line-height:1.65;color:var(--muted);margin:14px 0 0}
+@media(max-width:560px){.dossier{padding:12px}.dossier-grid{grid-template-columns:1fr 1fr}.dossier-field{padding:8px}.dossier-field strong{font-size:9px}.dossier-table{font-size:9px}}

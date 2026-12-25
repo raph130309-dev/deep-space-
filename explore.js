@@ -33,7 +33,7 @@ function showBody(body){
  [...selector.querySelectorAll('button')].forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.body===body.id)));
 }
 showBody(bodies[0]);
-let THREE,controls,renderer,scene,camera,raycaster,pointer,objects=[],selected=bodies[0],paused=false,frame=0,resizeObserver,flightMode=false,flightSpeed=1;\nconst flightInput=new Set();\nconst flightKeys={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',arrowleft:'left',d:'right',arrowright:'right',r:'up',f:'down'};
+let THREE,controls,renderer,scene,camera,raycaster,pointer,objects=[],selected=bodies[0],paused=false,frame=0,resizeObserver;
 function selectBody(body){
  selected=body;showBody(body);
  const item=objects.find(o=>o.userData.body.id===body.id);
@@ -94,7 +94,7 @@ async function start(){
   scene=new THREE.Scene();scene.background=new THREE.Color(0x02040a);scene.fog=new THREE.FogExp2(0x02040a,.00065);
   camera=new THREE.PerspectiveCamera(48,1,.1,420);camera.position.set(0,34,76);
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=1.5;controls.maxDistance=230;controls.maxPolarAngle=Math.PI;controls.rotateSpeed=.55;controls.zoomSpeed=.8;
+  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.045;controls.minDistance=1.5;controls.maxDistance=230;controls.maxPolarAngle=Math.PI;controls.rotateSpeed=.62;controls.zoomSpeed=.8;controls.enablePan=true;controls.screenSpacePanning=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
   scene.add(new THREE.AmbientLight(0x7894bb,.34));
   const sunLight=new THREE.PointLight(0xffe0b0,260,260,1.15);scene.add(sunLight);
   makeStars();
@@ -122,18 +122,10 @@ async function start(){
   raycaster=new THREE.Raycaster();pointer=new THREE.Vector2();
   let pointerDown=null;canvas.addEventListener('pointerdown',event=>{pointerDown={x:event.clientX,y:event.clientY};});canvas.addEventListener('pointerup',event=>{if(!pointerDown||Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>7){pointerDown=null;return;}pointerDown=null;const rect=canvas.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(objects,false)[0];if(hit)selectBody(hit.object.userData.body);});
   const resize=()=>{const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height,false);};resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);window.addEventListener('resize',resize);resize();
-  document.getElementById('universe-home').addEventListener('click',()=>{camera.position.set(0,34,76);controls.target.set(0,0,0);controls.update();});
-  document.getElementById('universe-zoom-in').addEventListener('click',()=>{camera.position.multiplyScalar(.82);controls.update();});
-  document.getElementById('universe-zoom-out').addEventListener('click',()=>{camera.position.multiplyScalar(1.22);controls.update();});
-  document.getElementById('universe-pause').addEventListener('click',event=>{paused=!paused;event.currentTarget.textContent=paused?'REPRENDRE':'PAUSE';});
-  const flightButton=document.getElementById('universe-flight'),flightPanel=document.getElementById('flight-panel'),speedInput=document.getElementById('flight-speed'),speedValue=document.getElementById('flight-speed-value');
-  flightButton.addEventListener('click',()=>{flightMode=!flightMode;flightButton.setAttribute('aria-pressed',String(flightMode));flightButton.textContent=flightMode?'PILOTAGE ACTIF':'PILOTAGE';flightPanel.hidden=!flightMode;status.textContent=flightMode?'Mode pilotage · maintiens les commandes pour te déplacer':'Exploration libre · glisse pour tourner';});
-  speedInput.addEventListener('input',()=>{flightSpeed=Number(speedInput.value);speedValue.textContent=flightSpeed+'×';});
-  document.querySelectorAll('[data-flight]').forEach(button=>{const key=button.dataset.flight;button.addEventListener('pointerdown',event=>{event.preventDefault();flightInput.add(key);button.classList.add('is-held');});const release=()=>{flightInput.delete(key);button.classList.remove('is-held');};button.addEventListener('pointerup',release);button.addEventListener('pointerleave',release);button.addEventListener('pointercancel',release);});
-  window.addEventListener('keydown',event=>{const key=event.key.toLowerCase(),action=flightKeys[key];if(flightMode&&action){event.preventDefault();flightInput.add(action);}});window.addEventListener('keyup',event=>{const action=flightKeys[event.key.toLowerCase()];if(action)flightInput.delete(action);});window.addEventListener('blur',()=>flightInput.clear());
-  status.textContent='Système solaire complet · clique sur un astre pour ses données · pilote librement ton vaisseau';
+    
+  status.textContent='Glisse un doigt pour explorer · pince pour zoomer · touche un astre pour ses informations';
   const clock=new THREE.Clock();
-  const animate=()=>{frame=requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(flightMode&&flightInput.size){const step=delta*flightSpeed*5,move=new THREE.Vector3();if(flightInput.has('forward'))move.z-=step;if(flightInput.has('back'))move.z+=step;if(flightInput.has('left'))move.x-=step;if(flightInput.has('right'))move.x+=step;if(flightInput.has('up'))move.y+=step;if(flightInput.has('down'))move.y-=step;move.applyQuaternion(camera.quaternion);camera.position.add(move);controls.target.add(move);}if(!paused){sun.rotation.y+=delta*.035;bodies.slice(1).forEach(body=>{body.pivot.rotation.y+=delta*body.speed*.12;body.mesh.rotation.y+=delta*.12;if(body.clouds)body.clouds.rotation.y+=delta*.15;});moons.forEach(moon=>{moon.pivot.rotation.y+=delta*(moon.parent==='jupiter'?.5:.24);});}controls.update();renderer.render(scene,camera);};animate();
+  const animate=()=>{frame=requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(!paused){sun.rotation.y+=delta*.035;bodies.slice(1).forEach(body=>{body.pivot.rotation.y+=delta*body.speed*.12;body.mesh.rotation.y+=delta*.12;if(body.clouds)body.clouds.rotation.y+=delta*.15;});moons.forEach(moon=>{moon.pivot.rotation.y+=delta*(moon.parent==='jupiter'?.5:.24);});}controls.update();renderer.render(scene,camera);};animate();
  }catch(error){console.warn('3D explorer unavailable',error);fallback('Mode 3D indisponible · fiches des astres accessibles');}
 }
 document.querySelector('[data-view="explore"]')?.addEventListener('click',()=>{if(!renderer&&!frame)start();});

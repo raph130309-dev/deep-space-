@@ -76,7 +76,27 @@
 
     <section class="view" id="track">
       <div class="page-intro"><div class="eyebrow">DEEP SPACE / SUIVI ORBITAL</div><h1>TRACK<span class="title-period">.</span></h1><p>Un centre de suivi pour les lunes naturelles, satellites artificiels et sondes interplanétaires. Les positions seront affichées avec leur époque de référence et la provenance des données.</p></div>
-      <div class="track-notice"><span class="live-dot"></span><div><strong>Centre de suivi — préparation des sources orbitales</strong><p>Le suivi fiable exige des éphémérides adaptées à chaque objet : éléments orbitaux, référentiel, horodatage et incertitude. Cette interface ne prétend pas encore afficher des positions en direct.</p></div></div>
+      <div class="track-notice"><span class="live-dot"></span><div><strong>Suivi orbital connecté aux données publiques</strong><p>Les positions sont calculées à partir des dernières données disponibles. Chaque résultat indique sa source, son époque et ses limites : ce n'est pas une télémétrie instantanée.</p></div></div>
+      <div class="panel track-panel">
+        <div class="panel-heading"><div><span class="panel-index">01</span><h2>Sélectionner un objet</h2></div><span class="pill pill-live">ÉPHÉMÉRIDES</span></div>
+        <div class="track-controls">
+          <label for="track-object">Objet à suivre</label>
+          <select id="track-object" class="module-input">
+            <optgroup label="Lunes naturelles">
+              <option value="501">Io — Jupiter</option><option value="502">Europe — Jupiter</option><option value="503">Ganymède — Jupiter</option><option value="504">Callisto — Jupiter</option><option value="606">Titan — Saturne</option><option value="602">Encelade — Saturne</option><option value="801">Triton — Neptune</option><option value="301">Lune — Terre</option><option value="401">Phobos — Mars</option><option value="402">Déimos — Mars</option>
+            </optgroup>
+            <optgroup label="Sondes spatiales">
+              <option value="-31">Voyager 1</option><option value="-32">Voyager 2</option><option value="-61">Juno</option><option value="-98">New Horizons</option><option value="- Parker Solar Probe">Parker Solar Probe</option>
+            </optgroup>
+            <optgroup label="Satellites terrestres">
+              <option value="ISS">ISS — Station spatiale internationale</option>
+            </optgroup>
+          </select>
+          <button class="button button-primary" id="track-fetch" type="button">Calculer la position ↗</button>
+        </div>
+        <div id="track-status" class="archive-status" aria-live="polite">Choisis un objet puis lance le calcul de sa position.</div>
+        <div id="track-result" class="track-result" hidden></div>
+      </div>
       <div class="module-grid">
         <article class="module-card"><div class="card-top"><span class="module-icon">◉</span><span class="pill">LUNES</span></div><div class="card-kicker">OBJETS NATURELS</div><h3>MONDES EN ORBITE</h3><p>Europe, Io, Ganymède, Callisto, Titan, Encelade, Triton, Phobos, Deimos et les autres satellites naturels documentés.</p></article>
         <article class="module-card"><div class="card-top"><span class="module-icon violet">⌁</span><span class="pill">SATELLITES</span></div><div class="card-kicker">ORBITE TERRESTRE</div><h3>OBJETS ARTIFICIELS</h3><p>ISS et satellites répertoriés disposant d'éléments orbitaux publics exploitables.</p></article>
@@ -184,6 +204,7 @@
   <script src="app.js"></script>
   <script type="module" src="explore.js"></script>
   <script src="news.js"></script>
+  <script type="module" src="track.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("Service worker unavailable:", error)));

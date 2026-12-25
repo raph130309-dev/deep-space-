@@ -100,3 +100,14 @@
 @media(max-width:700px){.track-data-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.news-feature-card{grid-template-columns:1fr}.news-feature-card>img{height:190px;min-height:190px}.news-grid{grid-template-columns:1fr}.news-toolbar{align-items:flex-start}.news-toolbar .button{padding:10px 12px;font-size:11px}.news-card>img{height:190px}}
 
 .track-controls{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;margin:18px 0}.track-controls label{grid-column:1/-1;color:var(--muted);font-size:12px}.track-controls select{min-width:0}.track-controls button{white-space:nowrap}.track-result{margin-top:20px;padding:18px;border:1px solid #5be2e255;border-radius:14px;background:linear-gradient(130deg,#102337,#0d1424)}.track-result h3{margin:0 0 8px;font:600 19px 'Space Grotesk'}.track-result .track-data-grid{margin-bottom:10px}.track-result .tiny-note{line-height:1.6}@media(max-width:600px){.track-controls{grid-template-columns:1fr}.track-controls button{width:100%}}
+
+/* Solar explorer: cinematic selector hierarchy */
+.planet-group-label{flex:0 0 100%;padding:5px 5px 1px;color:#718cab;font:600 8px 'Space Grotesk';letter-spacing:1.6px}
+.planet-selector{flex-wrap:wrap;align-items:center;gap:8px}
+.planet-selector button{transition:border-color .2s ease,background .2s ease,transform .2s ease}
+.planet-selector button:hover{transform:translateY(-2px);border-color:#6eb9df88}
+.planet-selector button[aria-pressed=true]{box-shadow:0 0 18px #5be2e21c}
+.universe-shell{background:radial-gradient(ellipse at 50% 48%,#172b49 0,#091426 38%,#02040a 78%);isolation:isolate}
+.universe-shell:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#02040a55 100%);mix-blend-mode:screen}
+#universe-canvas{z-index:0}
+@media(max-width:700px){.planet-selector{flex-wrap:nowrap;align-items:center}.planet-group-label{flex:0 0 auto;padding:0 5px}.planet-selector button{flex:0 0 auto}}

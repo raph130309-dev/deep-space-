@@ -61,22 +61,26 @@
           if(!best||score>best.snr){
             // A periodic candidate must be sampled in at least two distinct cycles.
             // This prevents one isolated dip from masquerading as a repeating event.
-            const cycleFlux=new Map();
+            const cycleFlux=new Map(),cycleOutside=new Map();
             for(let i=0;i<n;i++){
+              const cycle=Math.floor((times[i]-times[0])/period);
               let phase=((times[i]-times[0])*frequency)%1;
               if(phase<0)phase+=1;
               const bin=Math.min(bins-1,Math.floor(phase*bins));
-              if((bin-start+bins)%bins<width){
-                const cycle=Math.floor((times[i]-times[0])/period);
-                if(!cycleFlux.has(cycle))cycleFlux.set(cycle,[]);
-                cycleFlux.get(cycle).push(residual[i]);
-              }
+              const inside=(bin-start+bins)%bins<width;
+              const target=inside?cycleFlux:cycleOutside;
+              if(!target.has(cycle))target.set(cycle,[]);
+              target.get(cycle).push(residual[i]);
             }
-            // Count a cycle only when its own in-window median is meaningfully
-            // below the local zero level; mere phase coverage is not a repeat.
-            const supportedCycles=[...cycleFlux.values()].filter(values=>
-              values.length>=2&&median(values)<-Math.max(depth*0.25,sigma*2)
-            );
+            // Require a genuine dip relative to that same cycle's local baseline.
+            // This prevents one event plus unrelated noise from looking recurrent.
+            const supportedCycles=[];
+            for(const [cycle,insideValues] of cycleFlux){
+              const outsideValues=cycleOutside.get(cycle)||[];
+              if(insideValues.length<3||outsideValues.length<3)continue;
+              const localDepth=median(outsideValues)-median(insideValues);
+              if(localDepth>Math.max(depth*0.5,sigma*3))supportedCycles.push(cycle);
+            }
             if(supportedCycles.length<2)continue;
             const phaseCenter=((start+width/2)/bins)%1;
             best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:supportedCycles.length,phaseBins:bins,periodsScanned:count};

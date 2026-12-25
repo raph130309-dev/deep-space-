@@ -44,7 +44,8 @@ test('checks whether MAST exposes multiple real TESS sectors for the same TIC ta
   const searchResponse = await fetch('https://mast.stsci.edu/api/v0/invoke', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'request=' + encodeURIComponent(JSON.stringify(request)) + '&format=json'
+    body: 'request=' + encodeURIComponent(JSON.stringify(request)) + '&format=json',
+    signal: AbortSignal.timeout(30000)
   });
   assert.equal(searchResponse.ok, true, 'MAST observation search failed');
   const searchPayload = await searchResponse.json();
@@ -68,7 +69,8 @@ test('checks whether MAST exposes multiple real TESS sectors for the same TIC ta
     const productResponse = await fetch('https://mast.stsci.edu/api/v0/invoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'request=' + encodeURIComponent(JSON.stringify(productRequest)) + '&format=json'
+      body: 'request=' + encodeURIComponent(JSON.stringify(productRequest)) + '&format=json',
+      signal: AbortSignal.timeout(30000)
     });
     if (!productResponse.ok) continue;
     const productPayload = await productResponse.json();
@@ -76,7 +78,7 @@ test('checks whether MAST exposes multiple real TESS sectors for the same TIC ta
     const products = Array.isArray(productPayload) ? productPayload : (productPayload.data || []);
     const product = products.find(item => String(item.productFilename || '').toLowerCase().endsWith('_lc.fits') && item.dataURI);
     if (!product) continue;
-    const fileResponse = await fetch('https://mast.stsci.edu/api/v0.1/Download/file?uri=' + encodeURIComponent(product.dataURI));
+    const fileResponse = await fetch('https://mast.stsci.edu/api/v0.1/Download/file?uri=' + encodeURIComponent(product.dataURI), { signal: AbortSignal.timeout(30000) });
     if (!fileResponse.ok) continue;
     const result = parseTessFits(await fileResponse.arrayBuffer());
     assert.ok(result.points.length > 100, 'Expected usable cadences in ' + product.productFilename);
@@ -98,4 +100,4 @@ test('checks whether MAST exposes multiple real TESS sectors for the same TIC ta
     return;
   }
   console.log('Parsed multiple MAST curves for TIC ' + tic + ': ' + JSON.stringify(parsedSectors));
-}, { timeout: 240000 });
+}, { timeout: 180000 });

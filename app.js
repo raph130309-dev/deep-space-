@@ -95,7 +95,7 @@ async function searchTessTarget(){
       const sector=row.sequence_number??'';
       const start=formatDate(row.t_min),end=formatDate(row.t_max);
       const portal='https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html?searchQuery='+encodeURIComponent('TIC '+tic);
-      return '<article class="archive-result"><div><strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(start)+' → '+escapeHTML(end)+(sector!==''?' · Secteur '+escapeHTML(sector):'')+'</small><small>Produit : '+escapeHTML(row.dataproduct_type||'timeseries')+' · Collection : TESS</small></div><a href="'+portal+'" target="_blank" rel="noopener noreferrer">Voir dans MAST ↗</a></article>';
+      return '<article class="archive-result"><div><strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(start)+' → '+escapeHTML(end)+(sector!==''?' · Secteur '+escapeHTML(sector):'')+'</small><small>Produit : '+escapeHTML(row.dataproduct_type||'timeseries')+' · Collection : TESS</small></div><button class="button button-primary load-tess" data-obsid="'+escapeHTML(row.obsid||'')+'" data-tic="'+escapeHTML(tic)+'">Charger la courbe</button><a href="'+portal+'" target="_blank" rel="noopener noreferrer">MAST ↗</a></article>';
     }).join('')+(rows.length>30?'<p class="tiny-note">30 premières observations affichées sur '+rows.length+'. Consulte MAST pour la liste complète.</p>':'');
   }catch(error){
     archiveStatus.textContent='La recherche automatique n’a pas abouti : '+error.message+'. Tu peux ouvrir directement le portail MAST pour vérifier la cible.';
@@ -105,3 +105,99 @@ async function searchTessTarget(){
 }
 ticButton.addEventListener('click',searchTessTarget);
 ticInput.addEventListener('keydown',event=>{if(event.key==='Enter')searchTessTarget();});
+
+
+// Téléchargement et lecture du tableau FITS des courbes de lumière TESS.
+// Le lecteur couvre les colonnes numériques standard des fichiers SPOC LC.
+async function mastInvoke(request){
+  const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json'});
+  if(!response.ok)throw new Error('Erreur MAST HTTP '+response.status);
+  const data=await response.json();
+  if(data.status==='ERROR')throw new Error(data.msg||'Erreur MAST');
+  return Array.isArray(data)?data:(data.data||[]);
+}
+function readFitsHeader(bytes,offset){
+  const decoder=new TextDecoder('ascii');let cards=[],end=offset;
+  for(let p=offset;p+80<=bytes.length;p+=80){
+    const card=decoder.decode(bytes.subarray(p,p+80));cards.push(card);end=p+80;
+    if(card.slice(0,8).trim()==='END')break;
+  }
+  const header={};
+  for(const card of cards){
+    const key=card.slice(0,8).trim();
+    if(!key||key==='END'||card[8]!=='=')continue;
+    let value=card.slice(10).split('/')[0].trim();
+    if(value.startsWith("'"))value=value.slice(1,value.lastIndexOf("'"));
+    else if(value==='T')value=true;else if(value==='F')value=false;else if(value!=='')value=Number(value);
+    header[key]=value;
+  }
+  return {header,dataOffset:Math.ceil(end/2880)*2880};
+}
+function parseTessFits(buffer){
+  const bytes=new Uint8Array(buffer),view=new DataView(buffer);let offset=0,table=null;
+  while(offset+2880<=bytes.length){
+    const parsed=readFitsHeader(bytes,offset),h=parsed.header;
+    const dataBytes=Number(h.NAXIS1||0)*Number(h.NAXIS2||0);
+    if(h.XTENSION==='BINTABLE'&&h.NAXIS1&&h.NAXIS2){table={header:h,offset:parsed.dataOffset,rowLength:Number(h.NAXIS1),rows:Number(h.NAXIS2)};break;}
+    offset=parsed.dataOffset+Math.ceil(dataBytes/2880)*2880;
+  }
+  if(!table)throw new Error('Aucune table FITS BINTABLE trouvée.');
+  const columns=[];let colOffset=0;
+  for(let i=1;i<=Number(table.header.TFIELDS||0);i++){
+    const name=String(table.header['TTYPE'+i]||'').trim().toUpperCase();
+    const form=String(table.header['TFORM'+i]||'').trim().toUpperCase();
+    const match=form.match(/^(\\d*)([A-Z])(?:\\(.*\\))?$/);if(!match)continue;
+    const repeat=Number(match[1]||1),code=match[2],sizes={L:1,B:1,I:2,J:4,K:8,A:1,E:4,D:8,C:8,M:16};
+    const size=(sizes[code]||0)*repeat;
+    columns.push({name,offset:colOffset,repeat,code,size});colOffset+=size;
+  }
+  const find=name=>columns.find(c=>c.name===name);
+  const timeCol=find('TIME'),fluxCol=find('PDCSAP_FLUX')||find('SAP_FLUX'),qualityCol=find('QUALITY');
+  if(!timeCol||!fluxCol)throw new Error('Le fichier ne contient pas TIME et SAP_FLUX/PDCSAP_FLUX.');
+  function numberAt(row,col){
+    const p=table.offset+row*table.rowLength+col.offset;
+    if(col.code==='D')return view.getFloat64(p,false);
+    if(col.code==='E')return view.getFloat32(p,false);
+    if(col.code==='J')return view.getInt32(p,false);
+    if(col.code==='I')return view.getInt16(p,false);
+    if(col.code==='K')return Number(view.getBigInt64(p,false));
+    return NaN;
+  }
+  const points=[];let rejectedQuality=0,rejectedNaN=0;
+  for(let i=0;i<table.rows;i++){
+    const t=numberAt(i,timeCol),y=numberAt(i,fluxCol),q=qualityCol?numberAt(i,qualityCol):0;
+    if(!Number.isFinite(t)||!Number.isFinite(y)||t<0){rejectedNaN++;continue;}
+    if(qualityCol&&q!==0){rejectedQuality++;continue;}
+    points.push({t,y,quality:q});
+  }
+  if(points.length<10)throw new Error('Moins de 10 mesures valides après les contrôles qualité.');
+  return {points,fluxName:fluxCol.name,total:table.rows,rejectedQuality,rejectedNaN};
+}
+async function loadTessObservation(button){
+  const obsid=button.dataset.obsid,tic=button.dataset.tic;
+  if(!obsid){archiveStatus.textContent='Identifiant d’observation manquant dans la réponse MAST.';return;}
+  button.disabled=true;button.textContent='Récupération…';archiveStatus.textContent='Recherche du fichier FITS pour l’observation '+obsid+'…';
+  try{
+    const products=await mastInvoke({service:'Mast.Caom.Products',format:'json',params:{obsid}});
+    const product=products.find(p=>String(p.productFilename||'').toLowerCase().endsWith('_lc.fits')&&p.dataURI);
+    if(!product)throw new Error('Aucun produit de courbe de lumière _lc.fits trouvé pour cette observation.');
+    archiveStatus.textContent='Téléchargement de '+product.productFilename+'…';
+    const url='https://mast.stsci.edu/api/v0.1/Download/file?uri='+encodeURIComponent(product.dataURI);
+    const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement FITS impossible (HTTP '+response.status+').');
+    const parsed=parseTessFits(await response.arrayBuffer());
+    parsedRows=parsed.points.map(p=>[p.t,p.y]);currentFileLabel=product.productFilename;
+    lastReport=null;analyzeButton.disabled=false;
+    document.getElementById('file-name').textContent=product.productFilename+' · '+parsed.points.length.toLocaleString('fr-FR')+' points';
+    document.getElementById('time-col').value='0';document.getElementById('flux-col').value='1';
+    archiveStatus.textContent='Courbe chargée : '+parsed.points.length.toLocaleString('fr-FR')+' mesures conservées sur '+parsed.total.toLocaleString('fr-FR')+'. Flux : '+parsed.fluxName+'. Cadences écartées par QUALITY : '+parsed.rejectedQuality+'. Valeurs invalides : '+parsed.rejectedNaN+'.';
+    showView('signal');
+    archiveStatus.scrollIntoView({behavior:'smooth',block:'center'});
+    analyzeButton.click();
+  }catch(error){
+    archiveStatus.textContent='Impossible de charger cette courbe : '+error.message+' Vérifie aussi si le navigateur autorise l’accès direct aux fichiers MAST.';
+  }finally{button.disabled=false;button.textContent='Charger la courbe';}
+}
+archiveResults.addEventListener('click',event=>{
+  const button=event.target.closest('.load-tess');
+  if(button)loadTessObservation(button);
+});

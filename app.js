@@ -6,11 +6,12 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 const fileInput=document.getElementById('csv-file');
 const analyzeButton=document.getElementById('analyze-button');
 const demoButton=document.getElementById('demo-button');
-let parsedRows=[],lastReport=null,currentFileLabel='';
+let parsedRows=[],lastReport=null,currentFileLabel='',currentSourceMeta=null;
 function parseCSV(text){
   return String(text).replace(/^\uFEFF/,'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>line.split(/[;,\t]/).map(v=>v.trim().replace(/^"|"$/g,'')));
 }
 function setDataset(text,label){
+  currentSourceMeta=null;
   parsedRows=parseCSV(text);
   currentFileLabel=label;
   document.getElementById('file-name').textContent=label;
@@ -84,6 +85,7 @@ analyzeButton.addEventListener('click',()=>{
   const eventText=detected.events.length?detected.events.map((ev,i)=>'Creux '+(i+1)+' : centre '+ev.midTime.toFixed(5)+' ; durée '+ev.duration.toFixed(5)+' ; profondeur relative '+(ev.depth/Math.max(Math.abs(center),Number.EPSILON)*100).toFixed(4)+' %.').join(' '):'Aucun creux continu de deux points ou plus n’a dépassé le seuil local.';
   document.getElementById('finding').textContent=eventText+' Détection exploratoire par médiane glissante et MAD local (fenêtre '+detected.windowSize+' points, seuil 3σ). Ces candidats peuvent être dus à du bruit, à des artefacts ou à des phénomènes astrophysiques ; ce ne sont pas des transits confirmés.';
   drawChart(points,detected.flagged,detected.baseline);
+  renderInvestigationDossier(points,detected);
 });
 document.getElementById('download-report').addEventListener('click',()=>{
   if(!lastReport)return;
@@ -93,6 +95,18 @@ document.getElementById('download-report').addEventListener('click',()=>{
 });
 window.addEventListener('resize',()=>{if(lastReport)drawChart(lastReport.points,lastReport.flagged,lastReport.baseline);});
 
+function renderInvestigationDossier(points,detected){
+  const section=document.getElementById('investigation-dossier');
+  const content=document.getElementById('dossier-content');
+  if(!section||!content)return;
+  section.hidden=false;
+  const source=currentSourceMeta||{};
+  const dateRange=points.length?points[0].t.toFixed(5)+' → '+points[points.length-1].t.toFixed(5):'—';
+  const reference=median(points.map(p=>p.y));
+  const eventRows=detected.events.length?detected.events.map((ev,i)=>'<tr><td>'+(i+1)+'</td><td>'+ev.midTime.toFixed(5)+'</td><td>'+ev.duration.toFixed(5)+'</td><td>'+(ev.depth/Math.max(Math.abs(reference),Number.EPSILON)*100).toFixed(4)+' %</td></tr>').join(''):'<tr><td colspan="4">Aucun creux candidat détecté.</td></tr>';
+  const sourceRows=[['Source des données',source.kind||'Fichier CSV importé / démonstration'],['Cible',source.tic?'TIC '+source.tic:'Non renseignée'],['Observation MAST',source.obsid||'Non renseignée'],['Secteur TESS',source.sector||'Non renseigné'],['Produit FITS',source.filename||currentFileLabel||'—'],['Colonne de flux',source.fluxName||'Définie par le fichier CSV'],['Cadences reçues',source.total??'Non renseigné'],['Cadences écartées (QUALITY)',source.rejectedQuality??'Non renseigné'],['Valeurs invalides',source.rejectedNaN??'Non renseigné'],['Intervalle temporel',dateRange],['Mesures analysées',points.length.toLocaleString('fr-FR')],['Méthode','Médiane glissante + MAD robuste local'],['Fenêtre',detected.windowSize+' points'],['Seuil','3 × sigma robuste local (sigma = 1,4826 × MAD)']];
+  content.innerHTML='<div class="dossier-grid">'+sourceRows.map(([k,v])=>'<div class="dossier-field"><small>'+escapeHTML(k)+'</small><strong>'+escapeHTML(v)+'</strong></div>').join('')+'</div><h4>Creux candidats à vérifier</h4><div class="dossier-table-wrap"><table class="dossier-table"><thead><tr><th>#</th><th>Temps central</th><th>Durée</th><th>Profondeur relative</th></tr></thead><tbody>'+eventRows+'</tbody></table></div><p class="dossier-caveat">Un creux statistique est un candidat, pas une détection de planète. Il faut vérifier la forme du transit, sa répétition, les effets instrumentaux, les données de pixels et les catalogues indépendants. Les temps restent dans l’échelle fournie par le fichier : aucune conversion temporelle n’est appliquée.</p>';
+}
 // Recherche de données TESS dans l'archive officielle MAST.
 const ticInput=document.getElementById('tic-search');
 const ticButton=document.getElementById('search-tic');
@@ -144,7 +158,7 @@ async function searchTessTarget(){
       const sector=row.sequence_number??'';
       const start=formatDate(row.t_min),end=formatDate(row.t_max);
       const portal='https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html?searchQuery='+encodeURIComponent('TIC '+tic);
-      return '<article class="archive-result"><div><strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(start)+' → '+escapeHTML(end)+(sector!==''?' · Secteur '+escapeHTML(sector):'')+'</small><small>Produit : '+escapeHTML(row.dataproduct_type||'timeseries')+' · Collection : TESS</small></div><button class="button button-primary load-tess" data-obsid="'+escapeHTML(row.obsid||'')+'" data-tic="'+escapeHTML(tic)+'">Charger la courbe</button><a href="'+portal+'" target="_blank" rel="noopener noreferrer">MAST ↗</a></article>';
+      return '<article class="archive-result"><div><strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(start)+' → '+escapeHTML(end)+(sector!==''?' · Secteur '+escapeHTML(sector):'')+'</small><small>Produit : '+escapeHTML(row.dataproduct_type||'timeseries')+' · Collection : TESS</small></div><button class="button button-primary load-tess" data-obsid="'+escapeHTML(row.obsid||'')+'" data-tic="'+escapeHTML(tic)+'" data-title="'+escapeHTML(title)+'" data-sector="'+escapeHTML(sector)+'" data-start="'+escapeHTML(row.t_min||'')+'" data-end="'+escapeHTML(row.t_max||'')+'">Charger la courbe</button><a href="'+portal+'" target="_blank" rel="noopener noreferrer">MAST ↗</a></article>';
     }).join('')+(rows.length>30?'<p class="tiny-note">30 premières observations affichées sur '+rows.length+'. Consulte MAST pour la liste complète.</p>':'');
   }catch(error){
     archiveStatus.textContent='La recherche automatique n’a pas abouti : '+error.message+'. Tu peux ouvrir directement le portail MAST pour vérifier la cible.';
@@ -234,7 +248,7 @@ async function loadTessObservation(button){
     const url='https://mast.stsci.edu/api/v0.1/Download/file?uri='+encodeURIComponent(product.dataURI);
     const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement FITS impossible (HTTP '+response.status+').');
     const parsed=parseTessFits(await response.arrayBuffer());
-    parsedRows=parsed.points.map(p=>[p.t,p.y]);currentFileLabel=product.productFilename;
+    parsedRows=parsed.points.map(p=>[p.t,p.y]);currentFileLabel=product.productFilename;currentSourceMeta={kind:'TESS / MAST',tic,obsid,title:button.dataset.title||'',sector:button.dataset.sector||'',start:button.dataset.start||'',end:button.dataset.end||'',filename:product.productFilename,fluxName:parsed.fluxName,total:parsed.total,rejectedQuality:parsed.rejectedQuality,rejectedNaN:parsed.rejectedNaN};
     lastReport=null;analyzeButton.disabled=false;
     document.getElementById('file-name').textContent=product.productFilename+' · '+parsed.points.length.toLocaleString('fr-FR')+' points';
     document.getElementById('time-col').value='0';document.getElementById('flux-col').value='1';

@@ -36,7 +36,7 @@ test('les vues principales et les fonctions de secours sont présentes',()=>{
 
 test('les modules PHENOMENA et EXOPLANETS disposent de leurs contrôles',()=>{
   for(const id of ['phenomena','phenomena-title','phenomena-facts','phenomena-assess','phenomena-export','phenomena-report','exoplanets','exo-query','exo-search','exo-status','exo-results']){
-    assert.match(html,new RegExp('id=["\\']'+id+'["\\']'),id+' is missing');
+    assert.ok(html.includes('id="'+id+'"')||html.includes("id='"+id+"'"),id+' is missing');
   }
   assert.match(app,/function searchExoplanets/);
   assert.match(app,/function searchTessTarget/);

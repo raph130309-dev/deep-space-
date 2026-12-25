@@ -49,3 +49,8 @@
 .dossier-table td{color:var(--muted)}
 .dossier-caveat{font-size:10px;line-height:1.65;color:var(--muted);margin:14px 0 0}
 @media(max-width:560px){.dossier{padding:12px}.dossier-grid{grid-template-columns:1fr 1fr}.dossier-field{padding:8px}.dossier-field strong{font-size:9px}.dossier-table{font-size:9px}}
+
+.recurrence-box{margin-top:14px;padding:13px;border:1px solid #5be2e233;border-radius:8px;background:#0d1b2b}
+.recurrence-box strong{display:block;color:var(--cyan);font:600 12px 'Space Grotesk'}
+.recurrence-box p{font-size:10px;line-height:1.6;color:var(--text);margin:7px 0}
+.recurrence-box small{display:block;color:var(--muted);font-size:9px;line-height:1.6}

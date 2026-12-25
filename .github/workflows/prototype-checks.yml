@@ -17,6 +17,8 @@ jobs:
         run: node --check app.js
       - name: Run FITS parser unit tests
         run: node --test tests/fits-parser.test.cjs
+      - name: Test parser against a real public MAST FITS file
+        run: node --test tests/real-mast-smoke.test.cjs
       - name: Check required project files
         run: |
           test -s index.html

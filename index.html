@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <meta name="description" content="DEEP SPACE — plateforme d'exploration et d'investigation scientifique de l'Univers.">
+  <title>DEEP SPACE — Investigation Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="DEEP SPACE accueil"><span class="brand-mark">✦</span><span>DEEP<span class="brand-light">SPACE</span><small>INVESTIGATION CENTER</small></span></a>
+    <nav class="topnav" aria-label="Navigation principale">
+      <button class="nav-link active" data-view="overview">Centre de contrôle</button>
+      <button class="nav-link" data-view="signal">SIGNAL</button>
+      <button class="nav-link" data-view="missions">Enquêtes</button>
+    </nav>
+    <div class="top-status"><span class="status-dot"></span> SYSTÈME EN LIGNE</div>
+  </header>
+
+  <main>
+    <section class="view active" id="overview">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> EXPLORER · ANALYSER · COMPRENDRE</div>
+          <h1>Investigate<br><em>the unknown.</em></h1>
+          <p class="hero-text">L'Univers est rempli de phénomènes à comprendre. Explore des données scientifiques réelles, mène tes propres investigations et contribue à la recherche.</p>
+          <div class="hero-actions"><button class="button button-primary" data-go="signal">Lancer une analyse <span>↗</span></button><button class="button button-ghost" data-go="missions">Voir les enquêtes</button></div>
+        </div>
+        <div class="orbit-art" aria-label="Illustration d'une planète et de ses orbites">
+          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div>
+          <div class="planet"><div class="planet-shade"></div></div><span class="orbit-point point-a"></span><span class="orbit-point point-b"></span><span class="orbit-point point-c"></span>
+          <div class="art-label label-top">DEEP FIELD / 001</div><div class="art-label label-bottom">OBSERVATION IS THE BEGINNING</div>
+        </div>
+      </div>
+
+      <div class="section-heading"><div><div class="eyebrow">VOTRE ESPACE DE RECHERCHE</div><h2>Investigation Center</h2></div><span class="section-note">APERÇU DE LA PLATEFORME</span></div>
+      <div class="module-grid">
+        <article class="module-card signal-card"><div class="card-top"><span class="module-icon">⌁</span><span class="pill pill-live">MODULE INITIAL</span></div><div class="card-kicker">01 / DATA ANALYSIS</div><h3>SIGNAL</h3><p>Explore les courbes de lumière et repère des variations astronomiques inhabituelles dans les données TESS.</p><button class="text-button" data-go="signal">Ouvrir le scanner <span>→</span></button><div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon violet">◎</span><span class="pill">À VENIR</span></div><div class="card-kicker">02 / PHENOMENA</div><h3>PHENOMENA</h3><p>Examine des observations inhabituelles et confronte les hypothèses aux éléments disponibles.</p><span class="muted-link">Module en préparation</span></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon gold">✧</span><span class="pill">À VENIR</span></div><div class="card-kicker">03 / EXOPLANETS</div><h3>EXOPLANETS</h3><p>Découvre les mondes confirmés au-delà de notre système solaire et leurs caractéristiques.</p><span class="muted-link">Module en préparation</span></article>
+      </div>
+      <div class="principle"><span class="principle-icon">⌖</span><div><strong>La méthode avant le mystère.</strong><p>Une anomalie n'est pas une preuve. Chaque investigation distingue les observations, les hypothèses et les explications confirmées.</p></div><span class="principle-tag">ENGAGEMENT SCIENTIFIQUE</span></div>
+    </section>
+
+    <section class="view" id="signal">
+      <div class="page-intro"><div class="eyebrow">MODULE 01 / ANALYSE DE DONNÉES</div><h1> SIGNAL<span class="title-period">.</span></h1><p>Un premier outil pour explorer les variations de luminosité des étoiles à partir de données astronomiques.</p></div>
+      <div class="scanner-layout">
+        <div class="panel scanner-panel"><div class="panel-heading"><div><span class="panel-index">01</span><h2>Scanner une courbe</h2></div><span class="pill pill-live">BETA</span></div>
+          <p class="panel-description">Importe un fichier CSV contenant au minimum deux colonnes : le temps et la luminosité. L'analyse locale détectera les points statistiquement éloignés de la médiane.</p>
+          <label class="upload-zone" for="csv-file"><span class="upload-symbol">↑</span><strong>Importer un fichier CSV</strong><small>Choisir un fichier depuis ton appareil</small><span class="file-name" id="file-name">Aucun fichier sélectionné</span></label>
+          <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+          <div class="field-row"><label for="time-col">Colonne du temps</label><input id="time-col" value="0" inputmode="numeric" aria-label="Index de la colonne temps"></div>
+          <div class="field-row"><label for="flux-col">Colonne luminosité</label><input id="flux-col" value="1" inputmode="numeric" aria-label="Index de la colonne luminosité"></div>
+          <button class="button button-primary full-button" id="analyze-button" disabled>Lancer l'analyse <span>↗</span></button>
+          <p class="tiny-note">Traitement effectué dans ton navigateur. Aucune donnée n'est envoyée à un serveur.</p>
+        </div>
+        <div class="panel results-panel"><div class="panel-heading"><div><span class="panel-index">02</span><h2>Résultats</h2></div><span class="pill" id="analysis-state">EN ATTENTE</span></div>
+          <div class="empty-state" id="empty-state"><div class="empty-orbit">⌁</div><strong>Aucune analyse lancée</strong><p>Importe une courbe CSV pour afficher les premiers résultats.</p></div>
+          <div id="results" class="results-content" hidden><div class="metric-row"><div class="metric"><small>POINTS ANALYSÉS</small><strong id="metric-points">—</strong></div><div class="metric"><small>POINTS ATYPIQUES</small><strong id="metric-outliers">—</strong></div><div class="metric"><small>SEUIL ROBUSTE</small><strong id="metric-threshold">—</strong></div></div><div class="chart-wrap"><canvas id="light-curve" aria-label="Courbe de luminosité analysée"></canvas></div><div class="finding" id="finding"></div><button class="button button-ghost full-button" id="download-report">Exporter le rapport CSV</button></div>
+        </div>
+      </div>
+      <div class="science-note"><strong>À garder en tête</strong><p>Cette première version utilise une détection statistique simple (médiane et écart absolu médian). Elle signale des points à examiner, mais ne détermine ni leur origine ni l'existence d'un phénomène nouveau.</p></div>
+    </section>
+
+    <section class="view" id="missions">
+      <div class="page-intro"><div class="eyebrow">EXPLORATION GUIDÉE</div><h1>Enquêtes<span class="title-period">.</span></h1><p>Des parcours pour apprendre à lire les données et raisonner comme un chercheur.</p></div>
+      <div class="mission-grid"><article class="mission-card"><span class="mission-number">MISSION 001</span><div class="mission-symbol">✦</div><h3>Comprendre une courbe de lumière</h3><p>Découvre comment les astronomes mesurent la luminosité d'une étoile et interprètent ses variations.</p><span class="pill">INITIATION</span></article><article class="mission-card"><span class="mission-number">MISSION 002</span><div class="mission-symbol violet">⌁</div><h3>Repérer une variation atypique</h3><p>Apprends à distinguer un signal intéressant du bruit et des limites instrumentales.</p><span class="pill">ANALYSE</span></article><article class="mission-card"><span class="mission-number">MISSION 003</span><div class="mission-symbol gold">◎</div><h3>De l'anomalie à l'hypothèse</h3><p>Construis plusieurs explications possibles et identifie les données nécessaires pour les tester.</p><span class="pill">ESPRIT CRITIQUE</span></article></div>
+    </section>
+  </main>
+  <footer><span class="brand-footer">DEEP SPACE</span><span>Une plateforme d'exploration scientifique participative.</span><span>VERSION 0.1 · PROTOTYPE</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>

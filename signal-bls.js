@@ -75,13 +75,17 @@
             // Require a genuine dip relative to that same cycle's local baseline.
             // This prevents one event plus unrelated noise from looking recurrent.
             const supportedCycles=[];
+            let eligibleCycles=0;
             for(const [cycle,insideValues] of cycleFlux){
               const outsideValues=cycleOutside.get(cycle)||[];
               if(insideValues.length<3||outsideValues.length<3)continue;
+              eligibleCycles++;
               const localDepth=median(outsideValues)-median(insideValues);
               if(localDepth>Math.max(depth*0.5,sigma*3))supportedCycles.push(cycle);
             }
-            if(supportedCycles.length<2)continue;
+            // Require the dip to recur in most adequately sampled cycles,
+            // not merely in two chance noise fluctuations.
+            if(supportedCycles.length<2||supportedCycles.length/Math.max(1,eligibleCycles)<0.7)continue;
             const phaseCenter=((start+width/2)/bins)%1;
             best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:supportedCycles.length,phaseBins:bins,periodsScanned:count};
           }

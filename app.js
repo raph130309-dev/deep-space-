@@ -33,40 +33,65 @@ demoButton.addEventListener('click',async()=>{
   }catch(error){alert('Le jeu de démonstration ne peut pas être chargé. Si le site est ouvert depuis GitHub, vérifie que le fichier data/demo-light-curve.csv existe.');}
   finally{demoButton.disabled=false;demoButton.textContent='Charger un exemple de démonstration';}
 });
+
 function median(values){const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;}
-function drawChart(points,flagged){
+function detectDipCandidates(points){
+  const n=points.length,windowSize=Math.max(9,Math.min(101,Math.floor(n/15)*2+1)),half=Math.floor(windowSize/2);
+  const baseline=points.map((_,i)=>median(points.slice(Math.max(0,i-half),Math.min(n,i+half+1)).map(p=>p.y)));
+  const residuals=points.map((p,i)=>p.y-baseline[i]);
+  const center=median(residuals),mad=median(residuals.map(v=>Math.abs(v-center))),sigma=1.4826*mad;
+  const threshold=Math.max(sigma*3,Number.EPSILON);
+  const mask=residuals.map(v=>v-center < -threshold);
+  const events=[];let start=-1;
+  for(let i=0;i<=n;i++){
+    if(i<n&&mask[i]&&start<0)start=i;
+    if((i===n||!mask[i])&&start>=0){
+      const end=i-1;
+      if(end-start+1>=2){
+        const depth=median(points.slice(start,end+1).map((p,j)=>baseline[start+j]-p.y));
+        events.push({start,end,depth,midTime:(points[start].t+points[end].t)/2,duration:Math.abs(points[end].t-points[start].t)});
+      }
+      start=-1;
+    }
+  }
+  return {events,flagged:points.filter((p,i)=>mask[i]),baseline,threshold,windowSize};
+}
+function drawChart(points,flagged,baseline){
   const canvas=document.getElementById('light-curve'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   const w=rect.width,h=rect.height,pad=24,ys=points.map(p=>p.y),min=Math.min(...ys),max=Math.max(...ys),range=max-min||1;
+  const x=i=>pad+(w-2*pad)*i/(points.length-1),y=v=>h-pad-(v-min)/range*(h-2*pad);
   ctx.strokeStyle='#253650';ctx.lineWidth=1;
-  for(let i=0;i<4;i++){const y=pad+(h-2*pad)*i/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke();}
+  for(let i=0;i<4;i++){const gy=pad+(h-2*pad)*i/3;ctx.beginPath();ctx.moveTo(pad,gy);ctx.lineTo(w-pad,gy);ctx.stroke();}
   ctx.strokeStyle='#6ea8ff';ctx.lineWidth=1.5;ctx.beginPath();
-  points.forEach((p,i)=>{const x=pad+(w-2*pad)*i/(points.length-1),y=h-pad-(p.y-min)/range*(h-2*pad);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
-  ctx.fillStyle='#ffbf73';flagged.forEach(p=>{const i=points.indexOf(p),x=pad+(w-2*pad)*i/(points.length-1),y=h-pad-(p.y-min)/range*(h-2*pad);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});
+  points.forEach((p,i)=>{i?ctx.lineTo(x(i),y(p.y)):ctx.moveTo(x(i),y(p.y));});ctx.stroke();
+  if(baseline){ctx.strokeStyle='#5be2e2';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();baseline.forEach((v,i)=>{i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v));});ctx.stroke();ctx.setLineDash([]);}
+  ctx.fillStyle='#ffbf73';flagged.forEach(p=>{const i=points.indexOf(p);ctx.beginPath();ctx.arc(x(i),y(p.y),3,0,Math.PI*2);ctx.fill();});
 }
 analyzeButton.addEventListener('click',()=>{
   if(parsedRows.length<4)return;
   const timeIndex=Math.max(0,Number(document.getElementById('time-col').value)||0),fluxIndex=Math.max(0,Number(document.getElementById('flux-col').value)||1);
-  const points=parsedRows.map(row=>({t:Number(String(row[timeIndex]??'').replace(',','.')),y:Number(String(row[fluxIndex]??'').replace(',','.'))})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y));
-  if(points.length<4){alert('Le fichier doit contenir au moins quatre lignes numériques exploitables. Vérifie les index des colonnes.');return;}
-  const values=points.map(p=>p.y),center=median(values),mad=median(values.map(v=>Math.abs(v-center))),robustSigma=1.4826*mad,threshold=3.5*robustSigma;
-  const flagged=threshold>0?points.filter(p=>Math.abs(p.y-center)>threshold):[];
-  lastReport={points,center,mad,threshold,flagged,label:currentFileLabel};
+  const points=parsedRows.map(row=>({t:Number(String(row[timeIndex]??'').replace(',','.')),y:Number(String(row[fluxIndex]??'').replace(',','.'))})).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.y)).sort((a,b)=>a.t-b.t);
+  if(points.length<10){alert('Le fichier doit contenir au moins dix lignes numériques exploitables. Vérifie les index des colonnes.');return;}
+  const values=points.map(p=>p.y),center=median(values),mad=median(values.map(v=>Math.abs(v-center))),detected=detectDipCandidates(points);
+  lastReport={points,center,mad,threshold:detected.threshold,flagged:detected.flagged,events:detected.events,baseline:detected.baseline,label:currentFileLabel};
   document.getElementById('empty-state').hidden=true;document.getElementById('results').hidden=false;
   document.getElementById('analysis-state').textContent='ANALYSE TERMINÉE';
   document.getElementById('metric-points').textContent=points.length.toLocaleString('fr-FR');
-  document.getElementById('metric-outliers').textContent=flagged.length.toLocaleString('fr-FR');
-  document.getElementById('metric-threshold').textContent=threshold.toPrecision(3);
-  document.getElementById('finding').textContent=flagged.length?flagged.length+' point(s) dépassent le seuil robuste de 3,5 σ estimé par MAD. Ce sont des candidats à examiner, pas des découvertes : bruit, artefacts instrumentaux et variabilité astrophysique restent possibles.':'Aucun point ne dépasse le seuil robuste de 3,5 σ. Cela ne prouve pas l’absence de phénomène intéressant.';
-  drawChart(points,flagged);
+  document.getElementById('metric-outliers').textContent=detected.flagged.length.toLocaleString('fr-FR');
+  document.getElementById('metric-threshold').textContent=detected.threshold.toPrecision(3);
+  const eventMetric=document.getElementById('metric-events');if(eventMetric)eventMetric.textContent=detected.events.length.toLocaleString('fr-FR');
+  const eventText=detected.events.length?detected.events.map((ev,i)=>'Creux '+(i+1)+' : centre '+ev.midTime.toFixed(5)+' ; durée '+ev.duration.toFixed(5)+' ; profondeur relative '+(ev.depth/Math.max(Math.abs(center),Number.EPSILON)*100).toFixed(4)+' %.').join(' '):'Aucun creux continu de deux points ou plus n’a dépassé le seuil local.';
+  document.getElementById('finding').textContent=eventText+' Détection exploratoire par médiane glissante et MAD local (fenêtre '+detected.windowSize+' points, seuil 3σ). Ces candidats peuvent être dus à du bruit, à des artefacts ou à des phénomènes astrophysiques ; ce ne sont pas des transits confirmés.';
+  drawChart(points,detected.flagged,detected.baseline);
 });
 document.getElementById('download-report').addEventListener('click',()=>{
   if(!lastReport)return;
-  const lines=['time,flux,flagged,source',...lastReport.points.map(p=>[p.t,p.y,lastReport.flagged.includes(p),JSON.stringify(lastReport.label)].join(','))];
+  const lines=['time,flux,dip_candidate,local_baseline,source',...lastReport.points.map((p,i)=>[p.t,p.y,lastReport.flagged.includes(p),lastReport.baseline[i],JSON.stringify(lastReport.label)].join(','))];
   const blob=new Blob([lines.join('\n')],{type:'text/csv'}),url=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=url;link.download='deep-space-signal-report.csv';link.click();URL.revokeObjectURL(url);
 });
-window.addEventListener('resize',()=>{if(lastReport)drawChart(lastReport.points,lastReport.flagged);});
+window.addEventListener('resize',()=>{if(lastReport)drawChart(lastReport.points,lastReport.flagged,lastReport.baseline);});
 
 // Recherche de données TESS dans l'archive officielle MAST.
 const ticInput=document.getElementById('tic-search');

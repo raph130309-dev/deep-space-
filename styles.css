@@ -59,3 +59,27 @@
 .bls-box strong{display:block;color:var(--gold);font:600 12px 'Space Grotesk'}
 .bls-box p{font-size:10px;line-height:1.6;color:var(--text);margin:7px 0}
 .bls-box small{display:block;color:var(--muted);font-size:9px;line-height:1.6}
+
+
+/* Modules PHENOMENA et EXOPLANETS */
+.form-label{display:block;color:var(--muted);font-size:10px;margin:15px 0 7px}
+.module-input{display:block;width:100%;min-width:0;background:#080f1c;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--text);font:12px 'DM Sans'}
+.module-input:focus,.archive-search input:focus{outline:1px solid var(--cyan);border-color:var(--cyan)}
+.module-textarea{min-height:100px;resize:vertical;line-height:1.55}
+.phenomena-layout{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.evidence-guide{display:grid;gap:10px}
+.evidence-guide>div{padding:13px;border:1px solid var(--line);border-radius:8px;background:#0b1727}
+.evidence-guide strong{font:600 12px 'Space Grotesk';color:var(--cyan)}
+.evidence-guide p{font-size:10px;line-height:1.6;color:var(--muted);margin:5px 0 0}
+.module-output{margin-top:16px;padding:14px;border:1px solid #6ea8ff35;border-radius:8px;background:#0a1423;font-size:11px;line-height:1.6}
+.module-output>strong{color:var(--cyan)}
+.module-output p{color:var(--muted)}
+.module-output ul{padding-left:18px;color:var(--text)}
+.module-output li{margin:7px 0;overflow-wrap:anywhere}
+.exoplanet-panel{max-width:900px;margin:0 auto}
+.exo-results{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.exo-card{padding:14px;border:1px solid var(--line);border-radius:8px;background:#0a1423;min-width:0}
+.exo-card strong{display:block;font:600 13px 'Space Grotesk';color:var(--cyan);overflow-wrap:anywhere}
+.exo-card small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.exo-card p{font-size:10px;line-height:1.6;color:var(--text);margin:10px 0 0}
+@media(max-width:700px){.phenomena-layout,.exo-results{grid-template-columns:1fr}}

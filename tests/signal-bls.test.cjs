@@ -28,3 +28,31 @@ test('ne retourne pas de candidat sur une série constante',()=>{
   assert.ok(['no-candidate','candidate'].includes(result.status));
   if(result.status==='candidate')assert.ok(result.depth<1e-10);
 });
+
+test('marque un signal sinusoïdal comme non validé, même si une fenêtre périodique ressort',()=>{
+  const points=[];
+  for(let i=0;i<1800;i++){
+    const t=i*0.01;
+    const stellarVariation=0.012*Math.sin(2*Math.PI*t/3.1);
+    const noise=0.0004*Math.sin(i*1.37);
+    points.push({t,y:1+stellarVariation+noise});
+  }
+  const result=searchBLS(points,{minPeriod:1.5,maxPeriod:5});
+  assert.equal(result.validation,'not-validated');
+  if(result.status==='candidate'){
+    assert.equal(result.interpretation,'candidate-only');
+    assert.match(result.warning,/variabilité stellaire/);
+  }
+});
+
+test('marque une série bruitée comme non validée sans prétendre confirmer un transit',()=>{
+  const points=[];
+  for(let i=0;i<1600;i++){
+    const t=i*0.01;
+    const noise=0.0012*Math.sin(i*2.173)+0.0008*Math.cos(i*0.731)+0.0003*Math.sin(i*0.117);
+    points.push({t,y:1+noise});
+  }
+  const result=searchBLS(points,{minPeriod:1,maxPeriod:4});
+  assert.equal(result.validation,'not-validated');
+  if(result.status==='candidate')assert.equal(result.interpretation,'candidate-only');
+});

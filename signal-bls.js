@@ -90,6 +90,7 @@
         const localDepth=median(outsideValues)-median(insideValues);
         if(localDepth>Math.max(candidate.depth*0.5,sigma*3))supportedCycles.push(cycle);
       }
+      if(options.debug)console.log('BLS recurrence debug',candidate.period,candidate.phase,candidate.duration,candidate.snr,supportedCycles.length,eligibleCycles);
       if(supportedCycles.length>=2&&supportedCycles.length/Math.max(1,eligibleCycles)>=0.7){
         candidate.observedTransitCycles=supportedCycles.length;
         best=candidate;

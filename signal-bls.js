@@ -27,6 +27,7 @@
     const mad=median(residual.map(v=>Math.abs(v)));
     const sigma=Math.max(1.4826*mad,Number.EPSILON);
     let best=null;
+    const topCandidates=[];
     const minWidth=2,maxWidth=Math.max(3,Math.floor(bins*0.12));
     const binSums=new Float64Array(bins),binCounts=new Uint32Array(bins);
     for(let k=0;k<count;k++){
@@ -58,20 +59,23 @@
           const depth=-inSum/inCount;
           if(depth<=0)continue;
           const score=(-inSum)/(sigma*Math.sqrt(inCount*outCount/n));
-          if(!best||score>best.snr){
+          if(topCandidates.length<10||score>topCandidates[topCandidates.length-1].snr){
             const phaseCenter=((start+width/2)/bins)%1;
-            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,phaseBins:bins,periodsScanned:count};
+            const candidate={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,phaseBins:bins,periodsScanned:count};
+            topCandidates.push(candidate);
+            topCandidates.sort((a,b)=>b.snr-a.snr);
+            if(topCandidates.length>10)topCandidates.pop();
           }
         }
       }
     }
-    if(best){
+    for(const candidate of topCandidates){
       const cycleFlux=new Map(),cycleOutside=new Map();
-      const start=Math.floor(best.phase*bins-best.duration/best.period*bins/2);
-      const width=Math.max(1,Math.round(best.duration/best.period*bins));
+      const start=Math.floor(candidate.phase*bins-candidate.duration/candidate.period*bins/2);
+      const width=Math.max(1,Math.round(candidate.duration/candidate.period*bins));
       for(let i=0;i<n;i++){
-        const cycle=Math.floor((times[i]-times[0])/best.period);
-        let phase=((times[i]-times[0])/best.period)%1;
+        const cycle=Math.floor((times[i]-times[0])/candidate.period);
+        let phase=((times[i]-times[0])/candidate.period)%1;
         if(phase<0)phase+=1;
         const bin=Math.min(bins-1,Math.floor(phase*bins));
         const inside=(bin-start+bins)%bins<width;
@@ -86,10 +90,13 @@
         if(insideValues.length<3||outsideValues.length<3)continue;
         eligibleCycles++;
         const localDepth=median(outsideValues)-median(insideValues);
-        if(localDepth>Math.max(best.depth*0.5,sigma*3))supportedCycles.push(cycle);
+        if(localDepth>Math.max(candidate.depth*0.5,sigma*3))supportedCycles.push(cycle);
       }
-      if(supportedCycles.length<2||supportedCycles.length/Math.max(1,eligibleCycles)<0.7)best=null;
-      else best.observedTransitCycles=supportedCycles.length;
+      if(supportedCycles.length>=2&&supportedCycles.length/Math.max(1,eligibleCycles)>=0.7){
+        candidate.observedTransitCycles=supportedCycles.length;
+        best=candidate;
+        break;
+      }
     }
     if(!best)return {status:'no-candidate',validation:'not-validated',pointsUsed:n,periodsScanned:count,baseline,cadence,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},reason:'Aucun creux périodique exploitable trouvé dans la plage testée.'};
     return {status:'candidate',validation:'not-validated',interpretation:'candidate-only',...best,pointsUsed:n,baseline,cadence,minPeriod,maxPeriod,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},method:'BLS simplifié par repliement de phase et fenêtres rectangulaires',warning:'Un signal périodique peut aussi provenir de la variabilité stellaire, d’un artefact instrumental ou d’un effet d’échantillonnage. Ce résultat n’est pas une confirmation de transit.'};

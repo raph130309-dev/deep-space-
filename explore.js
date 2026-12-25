@@ -30,7 +30,7 @@ function showBody(body){
  card.name.textContent=body.name;card.type.textContent=body.type;card.description.textContent=body.description;
  card.facts.innerHTML=body.facts.map(([k,v])=>'<div class="celestial-fact"><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
  card.source.href=body.url;
- [...selector.querySelectorAll('button')].forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.body===body.id)));
+ [...(document.getElementById('planet-selector')?.querySelectorAll('button')||[])].forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.body===body.id)));
 }
 showBody(bodies[0]);
 let THREE,controls,renderer,scene,camera,raycaster,pointer,objects=[],selected=bodies[0],paused=false,frame=0,resizeObserver;

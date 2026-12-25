@@ -17,6 +17,10 @@ jobs:
         run: node --check app.js
       - name: Run FITS parser unit tests
         run: node --test tests/fits-parser.test.cjs
+      - name: Run SIGNAL detrending tests
+        run: node --test tests/signal-detrend.test.cjs
+      - name: Check detrending module syntax
+        run: node --check signal-detrend.js
       - name: Run SIGNAL BLS tests
         run: node --test tests/signal-bls.test.cjs
       - name: Check BLS module syntax
@@ -33,6 +37,8 @@ jobs:
           test -s app.js
           test -s fits-parser.js
           test -s signal-periodicity.js
+          test -s signal-detrend.js
+          test -s tests/signal-detrend.test.cjs
           test -s signal-bls.js
           test -s tests/signal-bls.test.cjs
           test -s tests/signal-periodicity.test.cjs

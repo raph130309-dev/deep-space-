@@ -18,6 +18,8 @@
     <nav class="topnav" aria-label="Navigation principale">
       <button class="nav-link active" data-view="overview">Centre de contrôle</button>
       <button class="nav-link" data-view="signal">SIGNAL</button>
+      <button class="nav-link" data-view="phenomena">PHENOMENA</button>
+      <button class="nav-link" data-view="exoplanets">EXOPLANETS</button>
       <button class="nav-link" data-view="missions">Enquêtes</button>
     </nav>
     <div class="top-status"><span class="status-dot"></span> PROTOTYPE DE TEST</div>
@@ -42,8 +44,8 @@
       <div class="section-heading"><div><div class="eyebrow">VOTRE ESPACE DE RECHERCHE</div><h2>Investigation Center</h2></div><span class="section-note">APERÇU DE LA PLATEFORME</span></div>
       <div class="module-grid">
         <article class="module-card signal-card"><div class="card-top"><span class="module-icon">⌁</span><span class="pill pill-live">MODULE INITIAL</span></div><div class="card-kicker">01 / DATA ANALYSIS</div><h3>SIGNAL</h3><p>Explore les courbes de lumière et repère des variations astronomiques inhabituelles dans les données TESS.</p><button class="text-button" data-go="signal">Ouvrir le scanner <span>→</span></button><div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-        <article class="module-card"><div class="card-top"><span class="module-icon violet">◎</span><span class="pill">À VENIR</span></div><div class="card-kicker">02 / PHENOMENA</div><h3>PHENOMENA</h3><p>Examine des observations inhabituelles et confronte les hypothèses aux éléments disponibles.</p><span class="muted-link">Module en préparation</span></article>
-        <article class="module-card"><div class="card-top"><span class="module-icon gold">✧</span><span class="pill">À VENIR</span></div><div class="card-kicker">03 / EXOPLANETS</div><h3>EXOPLANETS</h3><p>Découvre les mondes confirmés au-delà de notre système solaire et leurs caractéristiques.</p><span class="muted-link">Module en préparation</span></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon violet">◎</span><span class="pill">À VENIR</span></div><div class="card-kicker">02 / PHENOMENA</div><h3>PHENOMENA</h3><p>Examine des observations inhabituelles et confronte les hypothèses aux éléments disponibles.</p><button class="text-button" data-go="phenomena">Ouvrir le laboratoire <span>→</span></button></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon gold">✧</span><span class="pill">À VENIR</span></div><div class="card-kicker">03 / EXOPLANETS</div><h3>EXOPLANETS</h3><p>Découvre les mondes confirmés au-delà de notre système solaire et leurs caractéristiques.</p><button class="text-button" data-go="exoplanets">Explorer les exoplanètes <span>→</span></button></article>
       </div>
       <div class="principle"><span class="principle-icon">⌖</span><div><strong>La méthode avant le mystère.</strong><p>Une anomalie n'est pas une preuve. Chaque investigation distingue les observations, les hypothèses et les explications confirmées.</p></div><span class="principle-tag">ENGAGEMENT SCIENTIFIQUE</span></div>
     </section>
@@ -74,6 +76,44 @@
         </div>
       </div>
       <div class="science-note"><strong>À garder en tête</strong><p>Cette première version utilise une détection statistique simple (médiane et écart absolu médian). Elle signale des points à examiner, mais ne détermine ni leur origine ni l'existence d'un phénomène nouveau.</p></div>
+    </section>
+
+
+    <section class="view" id="phenomena">
+      <div class="page-intro"><div class="eyebrow">MODULE 02 / ÉVALUATION D'OBSERVATIONS</div><h1>PHENOMENA<span class="title-period">.</span></h1><p>Documente une observation inhabituelle, sépare les faits des interprétations et examine les explications possibles avant de conclure.</p></div>
+      <div class="phenomena-layout">
+        <div class="panel">
+          <div class="panel-heading"><div><span class="panel-index">01</span><h2>Ouvrir un dossier</h2></div><span class="pill">LOCAL</span></div>
+          <p class="panel-description">Les informations saisies restent dans cette session de navigateur. Ne renseigne aucune donnée personnelle sensible.</p>
+          <label class="form-label" for="phenomena-title">Titre de l'observation</label><input class="module-input" id="phenomena-title" maxlength="100" placeholder="Ex. Lumière mobile observée dans le ciel">
+          <div class="field-row"><label for="phenomena-date">Date / période</label><input class="module-input" id="phenomena-date" placeholder="Date ou période approximative"></div>
+          <div class="field-row"><label for="phenomena-place">Lieu général (facultatif)</label><input class="module-input" id="phenomena-place" maxlength="100" placeholder="Ville ou région, sans adresse précise"></div>
+          <div class="field-row"><label for="phenomena-category">Type d'observation</label><select class="module-input" id="phenomena-category"><option value="Lumière ponctuelle">Lumière ponctuelle</option><option value="Objet / structure">Objet ou structure</option><option value="Mouvement inhabituel">Mouvement inhabituel</option><option value="Phénomène atmosphérique">Phénomène atmosphérique</option><option value="Signal radio">Signal radio</option><option value="Autre">Autre</option></select></div>
+          <label class="form-label" for="phenomena-facts">Description factuelle</label><textarea class="module-input module-textarea" id="phenomena-facts" maxlength="2000" placeholder="Décris uniquement ce qui a été observé : apparence, durée, direction, conditions…"></textarea>
+          <label class="form-label" for="phenomena-evidence">Éléments disponibles</label><select class="module-input" id="phenomena-evidence"><option value="Témoignage seul">Témoignage seul</option><option value="Photo ou vidéo">Photo ou vidéo</option><option value="Données instrumentales">Données instrumentales / radar / radio</option><option value="Plusieurs sources indépendantes">Plusieurs sources indépendantes</option><option value="Aucun élément conservé">Aucun élément conservé</option></select>
+          <label class="form-label" for="phenomena-alternatives">Explications à examiner</label><textarea class="module-input module-textarea" id="phenomena-alternatives" maxlength="1200" placeholder="Ex. avion, satellite, ballon, météore, reflet, artefact de caméra…"></textarea>
+          <button class="button button-primary full-button" id="phenomena-assess">Générer le dossier d'examen</button>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><div><span class="panel-index">02</span><h2>Grille d'évaluation</h2></div><span class="pill">MÉTHODE</span></div>
+          <div class="evidence-guide"><div><strong>Observation</strong><p>Ce qui est directement rapporté ou mesuré, sans interprétation.</p></div><div><strong>Provenance</strong><p>Qui a produit l'élément, quand, avec quel instrument et dans quelles conditions ?</p></div><div><strong>Corroboration</strong><p>Existe-t-il des sources réellement indépendantes qui concordent ?</p></div><div><strong>Hypothèses concurrentes</strong><p>Les explications ordinaires ont-elles été recherchées et testées ?</p></div></div>
+          <div id="phenomena-report" class="module-output" aria-live="polite"><strong>Aucun dossier généré.</strong><p>Complète les champs pour créer une fiche d'examen structurée.</p></div>
+          <button class="button button-ghost full-button" id="phenomena-export" disabled>Exporter la fiche en TXT</button>
+          <p class="tiny-note">Le statut « non identifié » signifie que les informations disponibles ne permettent pas de conclure. Il ne prouve pas une origine extraordinaire ou extraterrestre.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="exoplanets">
+      <div class="page-intro"><div class="eyebrow">MODULE 03 / MONDES EXTRASOLAIRES</div><h1>EXOPLANETS<span class="title-period">.</span></h1><p>Explore les planètes confirmées au-delà du système solaire à partir du catalogue NASA Exoplanet Archive.</p></div>
+      <div class="panel exoplanet-panel">
+        <div class="panel-heading"><div><span class="panel-index">01</span><h2>Explorer le catalogue</h2></div><span class="pill pill-live">NASA ARCHIVE</span></div>
+        <p class="panel-description">Recherche par nom de planète ou étoile hôte. Les résultats proviennent de la table des systèmes planétaires confirmés (PS) ; les paramètres peuvent être incomplets.</p>
+        <div class="archive-search"><input class="module-input" id="exo-query" maxlength="80" placeholder="Ex. TRAPPIST-1, Kepler-22 b…" autocomplete="off"><button class="button button-primary" id="exo-search">Rechercher</button></div>
+        <div id="exo-status" class="archive-status" aria-live="polite">Saisis un nom de planète ou d'étoile pour interroger le catalogue.</div>
+        <div id="exo-results" class="exo-results"></div>
+        <p class="tiny-note">Source : NASA Exoplanet Archive, table Planetary Systems (PS). Les résultats du catalogue ne constituent pas une évaluation de l'habitabilité.</p>
+      </div>
     </section>
 
     <section class="view" id="missions">

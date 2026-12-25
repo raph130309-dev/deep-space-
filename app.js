@@ -135,10 +135,10 @@ async function searchTessTarget(){
     const payload=await response.json();
     if(payload.status==='ERROR')throw new Error(payload.msg||'Erreur renvoyée par MAST');
     const rows=Array.isArray(payload)?payload:(payload.data||[]);
+    crossMatchKnownPlanets(tic);
     archiveResults.hidden=false;
     if(!rows.length){archiveStatus.textContent='Aucune observation TESS de type série temporelle trouvée pour TIC '+tic+'.';archiveResults.innerHTML='';return;}
     archiveStatus.textContent=rows.length+' observation(s) TESS trouvée(s) pour TIC '+tic+'.';
-    crossMatchKnownPlanets(tic);
     archiveResults.innerHTML=rows.slice(0,30).map(row=>{
       const title=row.obs_id||row.obsid||row.obs_title||'Observation TESS';
       const sector=row.sequence_number??'';

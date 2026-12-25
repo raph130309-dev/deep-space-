@@ -49,11 +49,11 @@
     </section>
 
     <section class="view" id="signal">
-      <div class="page-intro"><div class="eyebrow">MODULE 01 / ANALYSE DE DONNÉES</div><h1> SIGNAL<span class="title-period">.</span></h1><p>Un premier outil pour explorer les variations de luminosité des étoiles à partir de données astronomiques.</p></div>
+      <div class="page-intro"><div class="eyebrow">MODULE 01 / ANALYSE DE DONNÉES</div><h1> SIGNAL<span class="title-period">.</span></h1><p>Explore une courbe de luminosité et apprends à repérer les variations qui méritent une vérification. Un jeu de données de démonstration est fourni pour commencer.</p></div>
       <div class="scanner-layout">
         <div class="panel scanner-panel"><div class="panel-heading"><div><span class="panel-index">01</span><h2>Scanner une courbe</h2></div><span class="pill pill-live">BETA</span></div>
           <p class="panel-description">Importe un fichier CSV contenant au minimum deux colonnes : le temps et la luminosité. L'analyse locale détectera les points statistiquement éloignés de la médiane.</p>
-          <label class="upload-zone" for="csv-file"><span class="upload-symbol">↑</span><strong>Importer un fichier CSV</strong><small>Choisir un fichier depuis ton appareil</small><span class="file-name" id="file-name">Aucun fichier sélectionné</span></label>
+          <label class="upload-zone" for="csv-file"><span class="upload-symbol">↑</span><strong>Importer un fichier CSV</strong><small>Choisir un fichier depuis ton appareil</small><span class="file-name" id="file-name">Aucun fichier sélectionné</span></label><button class="button button-ghost full-button" id="demo-button" type="button">Charger un exemple de démonstration</button>
           <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
           <div class="field-row"><label for="time-col">Colonne du temps</label><input id="time-col" value="0" inputmode="numeric" aria-label="Index de la colonne temps"></div>
           <div class="field-row"><label for="flux-col">Colonne luminosité</label><input id="flux-col" value="1" inputmode="numeric" aria-label="Index de la colonne luminosité"></div>
@@ -73,7 +73,7 @@
       <div class="mission-grid"><article class="mission-card"><span class="mission-number">MISSION 001</span><div class="mission-symbol">✦</div><h3>Comprendre une courbe de lumière</h3><p>Découvre comment les astronomes mesurent la luminosité d'une étoile et interprètent ses variations.</p><span class="pill">INITIATION</span></article><article class="mission-card"><span class="mission-number">MISSION 002</span><div class="mission-symbol violet">⌁</div><h3>Repérer une variation atypique</h3><p>Apprends à distinguer un signal intéressant du bruit et des limites instrumentales.</p><span class="pill">ANALYSE</span></article><article class="mission-card"><span class="mission-number">MISSION 003</span><div class="mission-symbol gold">◎</div><h3>De l'anomalie à l'hypothèse</h3><p>Construis plusieurs explications possibles et identifie les données nécessaires pour les tester.</p><span class="pill">ESPRIT CRITIQUE</span></article></div>
     </section>
   </main>
-  <footer><span class="brand-footer">DEEP SPACE</span><span>Une plateforme d'exploration scientifique participative.</span><span>VERSION 0.1 · PROTOTYPE</span></footer>
+  <footer><span class="brand-footer">DEEP SPACE</span><span>Une plateforme d'exploration scientifique participative.</span><span>VERSION 0.2 · PROTOTYPE</span></footer>
   <script src="app.js"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ test('tous les scripts et feuilles de style locaux référencés existent',()=>{
 });
 
 test('les vues principales et les fonctions de secours sont présentes',()=>{
-  for(const id of ['overview','signal','missions','csv-file','demo-button','analyze-button','download-report','search-tic','archive-results'])assert.match(html,new RegExp('id=["\\']'+id+'["\\']'));
+  for(const id of ['overview','signal','missions','csv-file','demo-button','analyze-button','download-report','search-tic','archive-results'])assert.ok(html.includes('id="'+id+'"')||html.includes("id='"+id+"'"),id+' is missing');
   assert.match(app,/reader\.onerror/);
   assert.match(app,/AbortSignal\.timeout/);
 });

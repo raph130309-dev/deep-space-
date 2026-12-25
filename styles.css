@@ -16,3 +16,8 @@
 .archive-result a:hover,.mast-fallback:hover{text-decoration:underline}
 .mast-fallback{display:inline-block;padding:10px 0;white-space:normal}
 @media(max-width:560px){.archive-search{flex-direction:column}.archive-search .button{width:100%}.archive-result{align-items:flex-start;flex-direction:column}.archive-result a{white-space:normal}}
+
+.load-tess{font-size:10px;padding:8px 10px;white-space:nowrap}
+.archive-result{flex-wrap:wrap}
+.archive-result>div{flex:1;min-width:150px}
+@media(max-width:560px){.load-tess{width:100%}}

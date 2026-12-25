@@ -100,6 +100,29 @@ const archiveStatus=document.getElementById('archive-status');
 const archiveResults=document.getElementById('archive-results');
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function formatDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleDateString('fr-FR',{year:'numeric',month:'short',day:'numeric'});}
+
+async function crossMatchKnownPlanets(tic){
+  const box=document.getElementById('known-planets');
+  box.hidden=false;box.innerHTML='<div class="known-title">Vérification du catalogue NASA Exoplanet Archive…</div>';
+  const query="select pl_name,hostname,tic_id,pl_orbper,pl_rade,pl_bmasse,discoverymethod,disc_year from ps where tic_id like '%"+tic+"%'";
+  const url='https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query='+encodeURIComponent(query)+'&format=json';
+  try{
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    const rows=Array.isArray(data)?data:(data.data||[]);
+    if(!rows.length){
+      box.innerHTML='<div class="known-title">Catalogue des exoplanètes confirmées</div><p>Aucune planète confirmée associée à ce TIC n’a été trouvée dans la table PS consultée. Cela ne signifie pas qu’aucun candidat n’existe : d’autres catalogues et tables peuvent contenir des candidats non confirmés.</p><a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">Consulter la NASA Exoplanet Archive ↗</a>';
+      return;
+    }
+    box.innerHTML='<div class="known-title">Correspondances dans le catalogue NASA Exoplanet Archive</div><p>'+rows.length+' planète(s) listée(s) pour cette cible.</p>'+rows.map(row=>{
+      const details=[row.pl_orbper!=null?'Période : '+Number(row.pl_orbper).toPrecision(5)+' j':'',row.pl_rade!=null?'Rayon : '+Number(row.pl_rade).toPrecision(4)+' R⊕':'',row.pl_bmasse!=null?'Masse : '+Number(row.pl_bmasse).toPrecision(4)+' M⊕':'',row.discoverymethod?'Méthode : '+row.discoverymethod:'',row.disc_year?'Année : '+row.disc_year:''].filter(Boolean).join(' · ');
+      return '<article class="known-planet"><strong>'+escapeHTML(row.pl_name||'Planète répertoriée')+'</strong><small>'+escapeHTML(row.hostname||'Hôte non précisé')+' · '+escapeHTML(details||'Paramètres non disponibles')+'</small></article>';
+    }).join('')+'<a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">Source : NASA Exoplanet Archive, table Planetary Systems (PS) ↗</a>';
+  }catch(error){
+    box.innerHTML='<div class="known-title">Vérification du catalogue indisponible</div><p>'+escapeHTML(error.message)+'. Ouvre la NASA Exoplanet Archive pour effectuer la vérification manuellement.</p><a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">NASA Exoplanet Archive ↗</a>';
+  }
+}
 async function searchTessTarget(){
   const tic=ticInput.value.trim().replace(/^TIC\s*/i,'');
   if(!/^\d{1,12}$/.test(tic)){archiveStatus.textContent='Entre un identifiant TIC composé uniquement de chiffres.';archiveResults.hidden=true;return;}
@@ -115,6 +138,7 @@ async function searchTessTarget(){
     archiveResults.hidden=false;
     if(!rows.length){archiveStatus.textContent='Aucune observation TESS de type série temporelle trouvée pour TIC '+tic+'.';archiveResults.innerHTML='';return;}
     archiveStatus.textContent=rows.length+' observation(s) TESS trouvée(s) pour TIC '+tic+'.';
+    crossMatchKnownPlanets(tic);
     archiveResults.innerHTML=rows.slice(0,30).map(row=>{
       const title=row.obs_id||row.obsid||row.obs_title||'Observation TESS';
       const sector=row.sequence_number??'';

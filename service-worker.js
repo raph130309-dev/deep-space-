@@ -1,9 +1,12 @@
-const CACHE_NAME = "deep-space-shell-v1";
+const CACHE_NAME = "deep-space-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./explore.js",
+  "./track.js",
+  "./news.js",
   "./csv-parser.js",
   "./fits-parser.js",
   "./signal-periodicity.js",

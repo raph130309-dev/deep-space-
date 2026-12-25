@@ -24,8 +24,10 @@
     <nav class="topnav" aria-label="Navigation principale">
       <button class="nav-link active" data-view="overview">Accueil</button>
       <button class="nav-link" data-view="explore">EXPLORE</button>
+      <button class="nav-link" data-view="track">TRACK</button>
       <button class="nav-link" data-view="simulate">SIMULATE</button>
-      <button class="nav-link" data-view="search">SEARCH</button>
+      <button class="nav-link" data-view="search">DISCOVER</button>
+      <button class="nav-link" data-view="news">NEWS</button>
       <button class="nav-link" data-view="signal">SIGNAL</button>
       <button class="nav-link" data-view="phenomena">PHENOMENA</button>
       <button class="nav-link" data-view="exoplanets">EXOPLANETS</button>
@@ -70,6 +72,26 @@
       </div>
       <div class="planet-selector" id="planet-selector" aria-label="Choisir un astre"></div>
       <p class="space-disclaimer">Cette visualisation est une représentation interactive simplifiée. Les tailles, distances et vitesses orbitales sont adaptées pour rendre le système visible à l'écran ; elles ne sont pas représentées à l'échelle. Les orbites ne prédisent pas les positions actuelles des planètes.</p>
+    </section>
+
+    <section class="view" id="track">
+      <div class="page-intro"><div class="eyebrow">DEEP SPACE / SUIVI ORBITAL</div><h1>TRACK<span class="title-period">.</span></h1><p>Un centre de suivi pour les lunes naturelles, satellites artificiels et sondes interplanétaires. Les positions seront affichées avec leur époque de référence et la provenance des données.</p></div>
+      <div class="track-notice"><span class="live-dot"></span><div><strong>Centre de suivi — préparation des sources orbitales</strong><p>Le suivi fiable exige des éphémérides adaptées à chaque objet : éléments orbitaux, référentiel, horodatage et incertitude. Cette interface ne prétend pas encore afficher des positions en direct.</p></div></div>
+      <div class="module-grid">
+        <article class="module-card"><div class="card-top"><span class="module-icon">◉</span><span class="pill">LUNES</span></div><div class="card-kicker">OBJETS NATURELS</div><h3>MONDES EN ORBITE</h3><p>Europe, Io, Ganymède, Callisto, Titan, Encelade, Triton, Phobos, Deimos et les autres satellites naturels documentés.</p></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon violet">⌁</span><span class="pill">SATELLITES</span></div><div class="card-kicker">ORBITE TERRESTRE</div><h3>OBJETS ARTIFICIELS</h3><p>ISS et satellites répertoriés disposant d'éléments orbitaux publics exploitables.</p></article>
+        <article class="module-card"><div class="card-top"><span class="module-icon gold">✦</span><span class="pill">MISSIONS</span></div><div class="card-kicker">SONDES SPATIALES</div><h3>EXPLORATEURS ROBOTIQUES</h3><p>Voyager, New Horizons, Juno, Parker Solar Probe et les missions disposant d'éphémérides publiées.</p></article>
+      </div>
+      <div class="panel"><div class="panel-heading"><div><span class="panel-index">01</span><h2>Fiche de suivi prévue</h2></div><span class="pill">DONNÉES À CONNECTER</span></div><div class="track-data-grid"><div><small>POSITION</small><strong>Vecteur / coordonnées</strong></div><div><small>HORODATAGE</small><strong>Époque de calcul UTC</strong></div><div><small>MOUVEMENT</small><strong>Vitesse et direction</strong></div><div><small>TRAJECTOIRE</small><strong>Historique et prévision</strong></div><div><small>INCERTITUDE</small><strong>Précision disponible</strong></div><div><small>PROVENANCE</small><strong>Source et mise à jour</strong></div></div><p class="tiny-note">Sources envisagées : NASA/JPL Horizons et SPICE pour les éphémérides et missions ; CelesTrak pour les éléments orbitaux de satellites terrestres. Les données ne sont pas toutes disponibles en temps réel.</p></div>
+    </section>
+
+    <section class="view" id="news">
+      <div class="page-intro"><div class="eyebrow">DEEP SPACE / ACTUALITÉS SPATIALES</div><h1>SPACE NEWS<span class="title-period">.</span></h1><p>Les dernières actualités du secteur spatial, agrégées depuis des médias spécialisés. Chaque article conserve sa date, son éditeur et son lien d'origine.</p></div>
+      <div class="news-toolbar"><div><span class="live-dot"></span><strong id="news-updated">Connexion au fil d'actualité…</strong><small>Actualisation à la demande · fuseau horaire local</small></div><button class="button button-ghost" id="news-refresh" type="button">Actualiser ↻</button></div>
+      <div id="news-featured" class="news-featured" aria-live="polite"></div>
+      <div class="section-heading"><div><div class="eyebrow">FLUX ÉDITORIAL</div><h2>Dernières publications</h2></div><span class="section-note" id="news-count">—</span></div>
+      <div id="news-list" class="news-grid" aria-live="polite"><div class="news-loading">Chargement des actualités spatiales…</div></div>
+      <p class="tiny-note news-source-note">Flux fourni par Spaceflight News API (The Space Devs), qui agrège des articles de médias spécialisés. DEEP SPACE n'est pas l'éditeur de ces contenus ; ouvre chaque article pour consulter sa source d'origine.</p>
     </section>
 
     <section class="view" id="simulate">
@@ -161,6 +183,7 @@
   <script src="signal-bls.js"></script>
   <script src="app.js"></script>
   <script type="module" src="explore.js"></script>
+  <script src="news.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(error => console.warn("Service worker unavailable:", error)));

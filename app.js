@@ -149,7 +149,7 @@ async function crossMatchKnownPlanets(tic){
   const query="select pl_name,hostname,tic_id,pl_orbper,pl_rade,pl_bmasse,discoverymethod,disc_year from ps where tic_id like '%"+tic+"%'";
   const url='https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query='+encodeURIComponent(query)+'&format=json';
   try{
-    const response=await fetch(url);
+    const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
     if(!response.ok)throw new Error('HTTP '+response.status);
     const data=await response.json();
     const rows=Array.isArray(data)?data:(data.data||[]);
@@ -172,7 +172,7 @@ async function searchTessTarget(){
   archiveStatus.textContent='Interrogation de l’archive MAST…';
   const request={service:'Mast.Caom.Filtered',format:'json',params:{columns:'*',filters:[{paramName:'target_name',values:['TIC '+tic],separator:','},{paramName:'obs_collection',values:['TESS'],separator:','},{paramName:'dataproduct_type',values:['timeseries'],separator:','}]}};
   try{
-    const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json'});
+    const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json',signal:AbortSignal.timeout(30000)});
     if(!response.ok)throw new Error('MAST a répondu avec le statut '+response.status);
     const payload=await response.json();
     if(payload.status==='ERROR')throw new Error(payload.msg||'Erreur renvoyée par MAST');
@@ -201,7 +201,7 @@ ticInput.addEventListener('keydown',event=>{if(event.key==='Enter')searchTessTar
 // Téléchargement et lecture du tableau FITS des courbes de lumière TESS.
 // Le lecteur couvre les colonnes numériques standard des fichiers SPOC LC.
 async function mastInvoke(request){
-  const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json'});
+  const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json',signal:AbortSignal.timeout(30000)});
   if(!response.ok)throw new Error('Erreur MAST HTTP '+response.status);
   const data=await response.json();
   if(data.status==='ERROR')throw new Error(data.msg||'Erreur MAST');
@@ -217,7 +217,7 @@ async function loadTessObservation(button){
     if(!product)throw new Error('Aucun produit de courbe de lumière _lc.fits trouvé pour cette observation.');
     archiveStatus.textContent='Téléchargement de '+product.productFilename+'…';
     const url='https://mast.stsci.edu/api/v0.1/Download/file?uri='+encodeURIComponent(product.dataURI);
-    const response=await fetch(url);if(!response.ok)throw new Error('Téléchargement FITS impossible (HTTP '+response.status+').');
+    const response=await fetch(url,{signal:AbortSignal.timeout(60000)});if(!response.ok)throw new Error('Téléchargement FITS impossible (HTTP '+response.status+').');
     const parsed=window.parseTessFits(await response.arrayBuffer());
     parsedRows=parsed.points.map(p=>[p.t,p.y]);currentFileLabel=product.productFilename;currentSourceMeta={kind:'TESS / MAST',tic,obsid,title:button.dataset.title||'',sector:button.dataset.sector||'',start:button.dataset.start||'',end:button.dataset.end||'',filename:product.productFilename,fluxName:parsed.fluxName,total:parsed.total,rejectedQuality:parsed.rejectedQuality,retainedFlagged:parsed.retainedFlagged,qualityMask:parsed.qualityMask,rejectedNaN:parsed.rejectedNaN};
     lastReport=null;analyzeButton.disabled=false;

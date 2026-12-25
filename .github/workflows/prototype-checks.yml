@@ -28,6 +28,7 @@ jobs:
           node --check app.js
           node --check explore.js
           node --check news.js
+          node --check track.js
       - name: Run browser app contract tests
         run: node --test tests/app-contract.test.cjs
       - name: Run CSV parser tests
@@ -54,6 +55,7 @@ jobs:
           test -s app.js
           test -s explore.js
           test -s news.js
+          test -s track.js
           test -s csv-parser.js
           test -s tests/csv-parser.test.cjs
           test -s fits-parser.js

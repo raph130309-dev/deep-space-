@@ -54,3 +54,8 @@
 .recurrence-box strong{display:block;color:var(--cyan);font:600 12px 'Space Grotesk'}
 .recurrence-box p{font-size:10px;line-height:1.6;color:var(--text);margin:7px 0}
 .recurrence-box small{display:block;color:var(--muted);font-size:9px;line-height:1.6}
+
+.bls-box{margin-top:14px;padding:13px;border:1px solid #e5c27b55;border-radius:8px;background:#1a1920}
+.bls-box strong{display:block;color:var(--gold);font:600 12px 'Space Grotesk'}
+.bls-box p{font-size:10px;line-height:1.6;color:var(--text);margin:7px 0}
+.bls-box small{display:block;color:var(--muted);font-size:9px;line-height:1.6}

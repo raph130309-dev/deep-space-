@@ -67,3 +67,41 @@ document.getElementById('download-report').addEventListener('click',()=>{
   link.href=url;link.download='deep-space-signal-report.csv';link.click();URL.revokeObjectURL(url);
 });
 window.addEventListener('resize',()=>{if(lastReport)drawChart(lastReport.points,lastReport.flagged);});
+
+// Recherche de données TESS dans l'archive officielle MAST.
+const ticInput=document.getElementById('tic-search');
+const ticButton=document.getElementById('search-tic');
+const archiveStatus=document.getElementById('archive-status');
+const archiveResults=document.getElementById('archive-results');
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function formatDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleDateString('fr-FR',{year:'numeric',month:'short',day:'numeric'});}
+async function searchTessTarget(){
+  const tic=ticInput.value.trim().replace(/^TIC\\s*/i,'');
+  if(!/^\\d{1,12}$/.test(tic)){archiveStatus.textContent='Entre un identifiant TIC composé uniquement de chiffres.';archiveResults.hidden=true;return;}
+  ticButton.disabled=true;ticButton.textContent='Recherche…';archiveResults.hidden=true;
+  archiveStatus.textContent='Interrogation de l’archive MAST…';
+  const request={service:'Mast.Caom.Filtered',format:'json',params:{columns:'*',filters:[{paramName:'target_name',values:['TIC '+tic],separator:','},{paramName:'obs_collection',values:['TESS'],separator:','},{paramName:'dataproduct_type',values:['timeseries'],separator:','}]}};
+  try{
+    const response=await fetch('https://mast.stsci.edu/api/v0/invoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'request='+encodeURIComponent(JSON.stringify(request))+'&format=json'});
+    if(!response.ok)throw new Error('MAST a répondu avec le statut '+response.status);
+    const payload=await response.json();
+    if(payload.status==='ERROR')throw new Error(payload.msg||'Erreur renvoyée par MAST');
+    const rows=Array.isArray(payload)?payload:(payload.data||[]);
+    archiveResults.hidden=false;
+    if(!rows.length){archiveStatus.textContent='Aucune observation TESS de type série temporelle trouvée pour TIC '+tic+'.';archiveResults.innerHTML='';return;}
+    archiveStatus.textContent=rows.length+' observation(s) TESS trouvée(s) pour TIC '+tic+'.';
+    archiveResults.innerHTML=rows.slice(0,30).map(row=>{
+      const title=row.obs_id||row.obsid||row.obs_title||'Observation TESS';
+      const sector=row.sequence_number??'';
+      const start=formatDate(row.t_min),end=formatDate(row.t_max);
+      const portal='https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html?searchQuery='+encodeURIComponent('TIC '+tic);
+      return '<article class="archive-result"><div><strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(start)+' → '+escapeHTML(end)+(sector!==''?' · Secteur '+escapeHTML(sector):'')+'</small><small>Produit : '+escapeHTML(row.dataproduct_type||'timeseries')+' · Collection : TESS</small></div><a href="'+portal+'" target="_blank" rel="noopener noreferrer">Voir dans MAST ↗</a></article>';
+    }).join('')+(rows.length>30?'<p class="tiny-note">30 premières observations affichées sur '+rows.length+'. Consulte MAST pour la liste complète.</p>':'');
+  }catch(error){
+    archiveStatus.textContent='La recherche automatique n’a pas abouti : '+error.message+'. Tu peux ouvrir directement le portail MAST pour vérifier la cible.';
+    const portal='https://mast.stsci.edu/portal/Mashup/Clients/Mast/Portal.html?searchQuery='+encodeURIComponent('TIC '+tic);
+    archiveResults.hidden=false;archiveResults.innerHTML='<a class="mast-fallback" href="'+portal+'" target="_blank" rel="noopener noreferrer">Ouvrir TIC '+escapeHTML(tic)+' dans le portail officiel MAST ↗</a>';
+  }finally{ticButton.disabled=false;ticButton.textContent='Rechercher';}
+}
+ticButton.addEventListener('click',searchTessTarget);
+ticInput.addEventListener('keydown',event=>{if(event.key==='Enter')searchTessTarget();});

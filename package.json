@@ -1,0 +1,11 @@
+{
+  "name": "deep-space-prototype",
+  "version": "0.6.0",
+  "private": true,
+  "scripts": {
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}

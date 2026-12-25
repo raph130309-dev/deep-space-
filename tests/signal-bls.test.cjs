@@ -11,7 +11,7 @@ test('retrouve une période injectée dans une courbe synthétique',()=>{
     const noise=0.0007*Math.sin(i*1.71)+0.0003*Math.cos(i*0.37);
     points.push({t,y:1+(inTransit?-0.018:0)+noise});
   }
-  const result=searchBLS(points,{minPeriod:1.5,maxPeriod:3.5});
+  const result=searchBLS(points,{minPeriod:1.5,maxPeriod:3.5,debug:true});
   assert.equal(result.status,'candidate');
   assert.ok(Math.abs(result.period-2.4)<0.06,'period found: '+result.period);
   assert.ok(result.snr>5);

@@ -17,7 +17,7 @@
     const maxPeriod=Math.min(Number(options.maxPeriod)||baseline/2,baseline/2);
     if(!(baseline>0&&maxPeriod>minPeriod))return {status:'insufficient-baseline',validation:'not-validated',pointsUsed:n,detrending:{method:detrending.method,bins:detrending.bins,windowApprox:detrending.windowApprox},reason:'La durée de la série est trop courte pour la plage de périodes.'};
     const bins=Math.max(120,Math.min(240,Number(options.phaseBins)||180));
-    const oversampling=Math.max(3,Math.min(8,Number(options.oversampling)||5));
+    const oversampling=Math.max(3,Math.min(30,Number(options.oversampling)||20));
     const fMin=1/maxPeriod,fMax=1/minPeriod;
     const nominalStep=1/(baseline*oversampling);
     const step=Math.max(nominalStep,(fMax-fMin)/1200);
@@ -90,7 +90,6 @@
         const localDepth=median(outsideValues)-median(insideValues);
         if(localDepth>Math.max(candidate.depth*0.5,sigma*3))supportedCycles.push(cycle);
       }
-      if(options.debug)console.log('BLS recurrence debug',candidate.period,candidate.phase,candidate.duration,candidate.snr,supportedCycles.length,eligibleCycles);
       if(supportedCycles.length>=2&&supportedCycles.length/Math.max(1,eligibleCycles)>=0.7){
         candidate.observedTransitCycles=supportedCycles.length;
         best=candidate;

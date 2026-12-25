@@ -6,7 +6,7 @@ const { searchBLS } = require('../signal-bls.js');
 // Public example used in the official STScI tutorial for reading a TESS light curve.
 const FITS_URL = 'https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:TESS/product/tess2018206045859-s0001-0000000025155310-0120-s_lc.fits';
 
-test('parses a real public TESS SPOC light-curve FITS file from MAST', async () => {
+test('parses a real public TESS SPOC light-curve FITS file from MAST', async (t) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
   try {
@@ -24,7 +24,7 @@ test('parses a real public TESS SPOC light-curve FITS file from MAST', async () 
     console.log(`Parsed MAST FITS: ${result.total} cadences; ${result.points.length} retained; flux=${result.fluxName}; mask=${result.qualityMask}; BLS=${bls.status}; validation=${bls.validation || 'not-applicable'}${bls.status === 'candidate' ? `; period=${bls.period}; SNR=${bls.snr}` : ''}`);
   } catch (error) {
     if (error && (error.name === 'AbortError' || error.name === 'TimeoutError' || error.cause?.code === 'UND_ERR_CONNECT_TIMEOUT')) {
-      console.warn('MAST indisponible ou trop lent pendant le test : vérification réelle reportée.');
+      t.skip('MAST indisponible ou trop lent : vérification réelle reportée, non validée.');
       return;
     }
     throw error;

@@ -235,3 +235,64 @@ archiveResults.addEventListener('click',event=>{
   const button=event.target.closest('.load-tess');
   if(button)loadTessObservation(button);
 });
+
+
+// PHENOMENA : dossier descriptif, sans classification automatique de l'origine.
+let phenomenaReportText='';
+const phenomenaAssess=document.getElementById('phenomena-assess');
+if(phenomenaAssess)phenomenaAssess.addEventListener('click',()=>{
+  const get=id=>document.getElementById(id).value.trim();
+  const title=get('phenomena-title'),facts=get('phenomena-facts');
+  if(!title||!facts){alert('Ajoute au minimum un titre et une description factuelle.');return;}
+  const fields=[
+    ['Titre',title],['Date / période',get('phenomena-date')||'Non renseignée'],
+    ['Lieu général',get('phenomena-place')||'Non renseigné'],['Catégorie',get('phenomena-category')],
+    ['Description rapportée',facts],['Éléments disponibles',get('phenomena-evidence')],
+    ['Explications à examiner',get('phenomena-alternatives')||'À établir']
+  ];
+  phenomenaReportText='DEEP SPACE — PHENOMENA\\nFICHE D’EXAMEN PRÉLIMINAIRE\\n\\n'+fields.map(([k,v])=>k+' :\\n'+v).join('\\n\\n')+
+    '\\n\\nSTATUT : NON ÉVALUÉ — Aucune conclusion sur l’origine ne peut être tirée de cette fiche seule.\\n\\nProchaines vérifications : conserver les fichiers originaux et leurs métadonnées ; établir la chronologie ; vérifier les conditions d’observation ; rechercher des sources indépendantes ; tester les explications conventionnelles.';
+  const report=document.getElementById('phenomena-report');
+  report.innerHTML='<strong>Fiche créée — examen préliminaire</strong><p>Les faits rapportés sont séparés des hypothèses. Le dossier ne reçoit aucune étiquette « inexpliqué » ou « extraterrestre » automatiquement.</p><ul>'+fields.map(([k,v])=>'<li><b>'+escapeHTML(k)+' :</b> '+escapeHTML(v).replace(/\\n/g,' ')+'</li>').join('')+'</ul><p><b>Statut :</b> Non évalué. Les preuves et les hypothèses doivent être examinées séparément.</p>';
+  document.getElementById('phenomena-export').disabled=false;
+});
+const phenomenaExport=document.getElementById('phenomena-export');
+if(phenomenaExport)phenomenaExport.addEventListener('click',()=>{
+  if(!phenomenaReportText)return;
+  const url=URL.createObjectURL(new Blob([phenomenaReportText],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='deep-space-phenomena-dossier.txt';link.click();URL.revokeObjectURL(url);
+});
+
+// EXOPLANETS : interrogation du catalogue public NASA TAP.
+async function searchExoplanets(){
+  const input=document.getElementById('exo-query'),status=document.getElementById('exo-status'),results=document.getElementById('exo-results'),button=document.getElementById('exo-search');
+  const term=input.value.trim();
+  if(term.length<2){status.textContent='Entre au moins deux caractères.';return;}
+  button.disabled=true;button.textContent='Recherche…';status.textContent='Interrogation de la NASA Exoplanet Archive…';results.innerHTML='';
+  const safe=term.replace(/'/g,"''");
+  const query="select top 30 pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse,sy_dist from ps where pl_name like '%"+safe+"%' or hostname like '%"+safe+"%' order by disc_year desc";
+  const url='https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query='+encodeURIComponent(query)+'&format=json';
+  try{
+    const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json(),rows=Array.isArray(data)?data:(data.data||[]);
+    if(!rows.length){status.textContent='Aucun résultat dans la table PS pour « '+term+' ». Essaie un autre nom ou vérifie l’orthographe.';return;}
+    status.textContent=rows.length+' résultat(s) affiché(s) — table Planetary Systems (PS).';
+    results.innerHTML=rows.map(row=>{
+      const details=[
+        row.pl_orbper!=null?'Période orbitale : '+Number(row.pl_orbper).toPrecision(5)+' jours':null,
+        row.pl_rade!=null?'Rayon : '+Number(row.pl_rade).toPrecision(4)+' R⊕':null,
+        row.pl_bmasse!=null?'Masse : '+Number(row.pl_bmasse).toPrecision(4)+' M⊕':null,
+        row.sy_dist!=null?'Distance : '+Number(row.sy_dist).toPrecision(4)+' pc':null,
+        row.discoverymethod?'Méthode : '+row.discoverymethod:null,
+        row.disc_year?'Découverte : '+row.disc_year:null
+      ].filter(Boolean);
+      return '<article class="exo-card"><div><strong>'+escapeHTML(row.pl_name||'Planète sans nom')+'</strong><small>Étoile hôte : '+escapeHTML(row.hostname||'Non renseignée')+'</small></div><p>'+escapeHTML(details.join(' · ')||'Paramètres non disponibles')+'</p></article>';
+    }).join('');
+  }catch(error){status.textContent='Catalogue momentanément inaccessible : '+error.message+'. Réessaie plus tard ou consulte directement la NASA Exoplanet Archive.';results.innerHTML='<a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener noreferrer">Ouvrir la NASA Exoplanet Archive ↗</a>';}
+  finally{button.disabled=false;button.textContent='Rechercher';}
+}
+const exoButton=document.getElementById('exo-search');
+if(exoButton)exoButton.addEventListener('click',searchExoplanets);
+const exoInput=document.getElementById('exo-query');
+if(exoInput)exoInput.addEventListener('keydown',event=>{if(event.key==='Enter')searchExoplanets();});

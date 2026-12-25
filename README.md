@@ -8,7 +8,7 @@ DEEP SPACE est un prototype de plateforme d'exploration et d'investigation scien
 
 - Centre de contrôle responsive.
 - Navigation entre le centre de contrôle, SIGNAL et les enquêtes guidées.
-- SIGNAL : recherche d'observations TESS publiques par identifiant TIC via l'API MAST (connexion expérimentale à valider selon les règles CORS du navigateur).\n- SIGNAL : import local d'un fichier CSV avec une colonne temps et une colonne luminosité.
+- SIGNAL : recherche d'observations TESS publiques par identifiant TIC via l'API MAST.\n- SIGNAL : récupération du produit `_lc.fits`, lecture du tableau FITS côté navigateur et extraction de `TIME`, `PDCSAP_FLUX` (ou `SAP_FLUX`) et `QUALITY`.\n- SIGNAL : import local d'un fichier CSV avec une colonne temps et une colonne luminosité.
 - Détection exploratoire de valeurs atypiques avec médiane et écart absolu médian (MAD).
 - Visualisation de la courbe et export d'un rapport CSV.
 - Les fichiers importés sont traités dans le navigateur ; ils ne sont pas envoyés à un serveur.
@@ -31,7 +31,7 @@ Après activation de GitHub Pages, l'URL attendue est :
 
 `https://raph130309-dev.github.io/deep-space-/`
 
-## Connexion aux archives TESS\n\nLa recherche TIC interroge le service public MAST `Mast.Caom.Filtered` et renvoie des observations de type série temporelle de la collection TESS. Les liens ouvrent le portail officiel MAST pour consulter les produits et leurs métadonnées. Les fichiers de courbe de lumière TESS sont distribués au format FITS ; leur lecture directe dans SIGNAL nécessitera une étape dédiée de décodage FITS et de contrôle qualité.\n\n## Limites scientifiques
+## Connexion aux archives TESS\n\nLa recherche TIC interroge le service public MAST `Mast.Caom.Filtered` et renvoie des observations de type série temporelle de la collection TESS. Les liens ouvrent le portail officiel MAST pour consulter les produits et leurs métadonnées. Les fichiers de courbe de lumière TESS sont distribués au format FITS. SIGNAL lit désormais le tableau binaire FITS dans le navigateur, utilise `PDCSAP_FLUX` si disponible (sinon `SAP_FLUX`) et conserve par défaut les cadences dont `QUALITY` vaut zéro. Ce filtre strict peut écarter des cadences supplémentaires ; les critères qualité devront être affinés et validés avant toute analyse scientifique.\n\n## Limites scientifiques
 
 Le détecteur actuel est une démonstration statistique préliminaire. Il ne classifie pas les phénomènes astrophysiques, ne valide pas les événements TESS et ne permet pas de conclure à une découverte. La prochaine étape scientifique consiste à intégrer des données publiques TESS avec provenance et contrôles qualité, puis à confronter les résultats aux catalogues et aux explications connues.
 

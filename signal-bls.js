@@ -56,8 +56,20 @@
           if(depth<=0)continue;
           const score=(-inSum)/(sigma*Math.sqrt(inCount*outCount/n));
           if(!best||score>best.snr){
+            // A periodic candidate must be sampled in at least two distinct cycles.
+            // This prevents one isolated dip from masquerading as a repeating event.
+            const observedCycles=new Set();
+            for(let i=0;i<n;i++){
+              let phase=((times[i]-times[0])*frequency)%1;
+              if(phase<0)phase+=1;
+              const bin=Math.min(bins-1,Math.floor(phase*bins));
+              if((bin-start+bins)%bins<width){
+                observedCycles.add(Math.floor((times[i]-times[0])/period));
+              }
+            }
+            if(observedCycles.size<2)continue;
             const phaseCenter=((start+width/2)/bins)%1;
-            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,phaseBins:bins,periodsScanned:count};
+            best={period,epoch:times[0]+phaseCenter*period,duration,depth,depthPercent:depth/Math.max(Math.abs(center),Number.EPSILON)*100,snr:score,phase:phaseCenter,pointsInTransit:inCount,observedTransitCycles:observedCycles.size,phaseBins:bins,periodsScanned:count};
           }
         }
       }

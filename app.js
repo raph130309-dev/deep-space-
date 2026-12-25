@@ -76,8 +76,8 @@ const archiveResults=document.getElementById('archive-results');
 function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function formatDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleDateString('fr-FR',{year:'numeric',month:'short',day:'numeric'});}
 async function searchTessTarget(){
-  const tic=ticInput.value.trim().replace(/^TIC\\s*/i,'');
-  if(!/^\\d{1,12}$/.test(tic)){archiveStatus.textContent='Entre un identifiant TIC composé uniquement de chiffres.';archiveResults.hidden=true;return;}
+  const tic=ticInput.value.trim().replace(/^TIC\s*/i,'');
+  if(!/^\d{1,12}$/.test(tic)){archiveStatus.textContent='Entre un identifiant TIC composé uniquement de chiffres.';archiveResults.hidden=true;return;}
   ticButton.disabled=true;ticButton.textContent='Recherche…';archiveResults.hidden=true;
   archiveStatus.textContent='Interrogation de l’archive MAST…';
   const request={service:'Mast.Caom.Filtered',format:'json',params:{columns:'*',filters:[{paramName:'target_name',values:['TIC '+tic],separator:','},{paramName:'obs_collection',values:['TESS'],separator:','},{paramName:'dataproduct_type',values:['timeseries'],separator:','}]}};
@@ -146,7 +146,7 @@ function parseTessFits(buffer){
   for(let i=1;i<=Number(table.header.TFIELDS||0);i++){
     const name=String(table.header['TTYPE'+i]||'').trim().toUpperCase();
     const form=String(table.header['TFORM'+i]||'').trim().toUpperCase();
-    const match=form.match(/^(\\d*)([A-Z])(?:\\(.*\\))?$/);if(!match)continue;
+    const match=form.match(/^(\d*)([A-Z])(?:\(.*\))?$/);if(!match)continue;
     const repeat=Number(match[1]||1),code=match[2],sizes={L:1,B:1,I:2,J:4,K:8,A:1,E:4,D:8,C:8,M:16};
     const size=(sizes[code]||0)*repeat;
     columns.push({name,offset:colOffset,repeat,code,size});colOffset+=size;

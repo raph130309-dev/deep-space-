@@ -14,7 +14,8 @@ DEEP SPACE est un prototype de plateforme d'exploration et d'investigation scien
 - SIGNAL : import local d'un fichier CSV avec une colonne temps et une colonne luminosité.
 - Détection exploratoire de creux locaux par médiane glissante et écart absolu médian (MAD), avec regroupement de points consécutifs.
 - Estimation prudente de la récurrence des creux détectés.
-- Recherche BLS simplifiée sur la courbe complète : repliement de phase, fenêtres de phase, période, durée, profondeur et SNR exploratoire.
+- Prétraitement exploratoire de la courbe par médianes robustes segmentées pour atténuer les tendances lentes avant le BLS.
+- Recherche BLS simplifiée sur la courbe prétraitée : repliement de phase, fenêtres de phase, période, durée, profondeur et SNR exploratoire.
 - Visualisation de la courbe et export d'un rapport CSV.
 - Les fichiers importés sont traités dans le navigateur ; ils ne sont pas envoyés à un serveur.
 
@@ -44,7 +45,7 @@ La vérification complémentaire interroge la table `ps` de la NASA Exoplanet Ar
 
 ## Limites scientifiques
 
-Le détecteur de creux est un filtre exploratoire simplifié : médiane glissante, dispersion robuste estimée par MAD, seuil de 3 sigma et regroupement des points consécutifs. La fenêtre dépend du nombre de mesures. Il ne modélise pas les transits, ne corrige pas systématiquement les tendances, ne traite pas les données manquantes de manière avancée et ne valide pas les événements TESS. Les candidats doivent être examinés avec des méthodes adaptées et confrontés aux catalogues connus. Un test automatisé d'intégration télécharge une vraie courbe FITS publique depuis MAST et vérifie le décodage de ses cadences. Les diagnostics morphologiques ajoutés à SIGNAL décrivent seulement si un creux est bref, relativement équilibré ou asymétrique ; ils ne déterminent pas sa cause. L'estimation de récurrence compare uniquement les intervalles entre les creux déjà détectés : elle exige au moins trois événements et utilise un seuil heuristique de dispersion. La recherche BLS simplifiée analyse la courbe complète mais reste exploratoire : grille de périodes et fenêtres de phase discrètes. Un candidat doit désormais être couvert par au moins deux cycles distincts observés, afin qu'un creux isolé ne soit pas présenté comme un signal périodique ; cette condition réduit un faux positif simple mais ne constitue pas une validation astrophysique. Le calcul reste dépourvu de correction avancée des tendances et d'estimation statistique complète des faux positifs. La validation scientifique exige encore des tests sur plusieurs cibles et secteurs, la vérification des tendances, des pixels et des indicateurs instrumentaux. Les tests BLS incluent désormais des contrôles négatifs synthétiques (variabilité sinusoïdale, bruit et creux isolé) ; même lorsqu'une fenêtre périodique ressort, le résultat est explicitement marqué comme non validé et ne peut pas être interprété comme une confirmation de transit.
+Le détecteur de creux est un filtre exploratoire simplifié : médiane glissante, dispersion robuste estimée par MAD, seuil de 3 sigma et regroupement des points consécutifs. La fenêtre dépend du nombre de mesures. Il ne modélise pas les transits, ne corrige pas systématiquement les tendances, ne traite pas les données manquantes de manière avancée et ne valide pas les événements TESS. Les candidats doivent être examinés avec des méthodes adaptées et confrontés aux catalogues connus. Un test automatisé d'intégration télécharge une vraie courbe FITS publique depuis MAST et vérifie le décodage de ses cadences. Les diagnostics morphologiques ajoutés à SIGNAL décrivent seulement si un creux est bref, relativement équilibré ou asymétrique ; ils ne déterminent pas sa cause. L'estimation de récurrence compare uniquement les intervalles entre les creux déjà détectés : elle exige au moins trois événements et utilise un seuil heuristique de dispersion. La recherche BLS simplifiée analyse la courbe complète mais reste exploratoire : grille de périodes et fenêtres de phase discrètes. Un candidat doit désormais être couvert par au moins deux cycles distincts observés, afin qu'un creux isolé ne soit pas présenté comme un signal périodique ; cette condition réduit un faux positif simple mais ne constitue pas une validation astrophysique. Le prétraitement actuel utilise des médianes par segments et une interpolation linéaire : il atténue certaines tendances lentes mais ne remplace pas un detrending astrophysique validé, et peut modifier des événements très larges ou des séries irrégulièrement échantillonnées. Il n'effectue pas d'estimation statistique complète des faux positifs. La validation scientifique exige encore des tests sur plusieurs cibles et secteurs, la vérification des tendances, des pixels et des indicateurs instrumentaux. Les tests BLS incluent désormais des contrôles négatifs synthétiques (variabilité sinusoïdale, bruit et creux isolé) ; même lorsqu'une fenêtre périodique ressort, le résultat est explicitement marqué comme non validé et ne peut pas être interprété comme une confirmation de transit.
 
 ## Structure
 
@@ -52,7 +53,9 @@ Le détecteur de creux est un filtre exploratoire simplifié : médiane glissant
 - `styles.css` — interface responsive.
 - `app.js` — navigation, analyse exploratoire, recherche MAST et dossier d'investigation.
 - `signal-periodicity.js` — estimation exploratoire des intervalles entre événements.
-- `signal-bls.js` — recherche BLS simplifiée sur la courbe complète.
-- `tests/signal-bls.test.cjs` — tests sur un transit synthétique et contrôles négatifs (variabilité stellaire sinusoïdale, bruit).
+- `signal-detrend.js` — retrait exploratoire des tendances lentes par médianes segmentées.
+- `signal-bls.js` — recherche BLS simplifiée après prétraitement.
+- `tests/signal-bls.test.cjs` — tests sur un transit synthétique et contrôles négatifs (variabilité stellaire sinusoïdale, bruit, creux isolé).
+- `tests/signal-detrend.test.cjs` — tests du prétraitement des tendances.
 - `tests/signal-periodicity.test.cjs` — tests de la récurrence.
 - `data/demo-light-curve.csv` — données synthétiques de démonstration.

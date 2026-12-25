@@ -96,7 +96,8 @@ analyzeButton.addEventListener('click',()=>{
   if(points.length<10){alert('Le fichier doit contenir au moins dix lignes numériques exploitables. Vérifie les index des colonnes.');return;}
   const values=points.map(p=>p.y),center=median(values),mad=median(values.map(v=>Math.abs(v-center))),detected=detectDipCandidates(points);
   const diagnostics=buildEventDiagnostics(points,detected);
-  lastReport={points,center,mad,threshold:detected.threshold,flagged:detected.flagged,events:detected.events,diagnostics,baseline:detected.baseline,label:currentFileLabel};
+  const bls=window.DeepSpaceBLS.searchBLS(points);
+  lastReport={points,center,mad,threshold:detected.threshold,flagged:detected.flagged,events:detected.events,diagnostics,bls,baseline:detected.baseline,label:currentFileLabel};
   document.getElementById('empty-state').hidden=true;document.getElementById('results').hidden=false;
   document.getElementById('analysis-state').textContent='ANALYSE TERMINÉE';
   document.getElementById('metric-points').textContent=points.length.toLocaleString('fr-FR');
@@ -106,7 +107,7 @@ analyzeButton.addEventListener('click',()=>{
   const eventText=diagnostics.length?diagnostics.map(ev=>'Creux '+ev.index+' : centre '+ev.midTime.toFixed(5)+' ; durée '+ev.duration.toFixed(5)+' ; profondeur relative '+(ev.depth/Math.max(Math.abs(center),Number.EPSILON)*100).toFixed(4)+' % ; '+ev.morphology+'.').join(' '):'Aucun creux continu de deux points ou plus n’a dépassé le seuil local.';
   document.getElementById('finding').textContent=eventText+' Détection exploratoire par médiane glissante et MAD local (fenêtre '+detected.windowSize+' points, seuil 3σ). Ces candidats peuvent être dus à du bruit, à des artefacts ou à des phénomènes astrophysiques ; ce ne sont pas des transits confirmés.';
   drawChart(points,detected.flagged,detected.baseline);
-  renderInvestigationDossier(points,detected);
+  renderInvestigationDossier(points,detected,bls);
 });
 document.getElementById('download-report').addEventListener('click',()=>{
   if(!lastReport)return;
@@ -116,7 +117,7 @@ document.getElementById('download-report').addEventListener('click',()=>{
 });
 window.addEventListener('resize',()=>{if(lastReport)drawChart(lastReport.points,lastReport.flagged,lastReport.baseline);});
 
-function renderInvestigationDossier(points,detected){
+function renderInvestigationDossier(points,detected,bls){
   const section=document.getElementById('investigation-dossier');
   const content=document.getElementById('dossier-content');
   if(!section||!content)return;
@@ -126,11 +127,13 @@ function renderInvestigationDossier(points,detected){
   const reference=median(points.map(p=>p.y));
   const diagnostics=buildEventDiagnostics(points,detected);
   const recurrence=window.DeepSpacePeriodicity.estimatePeriodicity(diagnostics);
+  const blsTitle=bls.status==='candidate'?'Candidat périodique BLS à vérifier':bls.status==='no-candidate'?'Aucun candidat BLS retenu':'Recherche BLS non concluante';
+  const blsDetail=bls.status==='candidate'?'Période candidate : '+bls.period.toFixed(5)+' unité(s) de temps ; durée estimée : '+bls.duration.toFixed(5)+' ; profondeur : '+bls.depthPercent.toFixed(4)+' % ; SNR exploratoire : '+bls.snr.toFixed(2)+' ; points dans la fenêtre : '+bls.pointsInTransit+'.':(bls.reason||'Recherche non disponible.');
   const recurrenceTitle=recurrence.status==='possible-recurrence'?'Récurrence possible':recurrence.status==='irregular'?'Intervalles irréguliers':recurrence.status==='insufficient'?'Données insuffisantes':'Aucun événement exploitable';
   const recurrenceDetail=recurrence.status==='possible-recurrence'?'Intervalle médian entre creux : '+recurrence.period.toFixed(5)+' unité(s) de temps ; dispersion relative des intervalles : '+(recurrence.relativeMad*100).toFixed(1)+' %.':recurrence.status==='irregular'?'Les intervalles entre creux varient trop pour retenir une périodicité simple.':recurrence.status==='insufficient'?'Deux creux détectés : intervalle observé de '+recurrence.intervalBetweenTwoEvents.toFixed(5)+' unité(s), mais deux événements ne suffisent pas à établir une récurrence.':'Il faut au moins deux creux distincts pour calculer un intervalle.';
   const eventRows=diagnostics.length?diagnostics.map(ev=>'<tr><td>'+ev.index+'</td><td>'+ev.midTime.toFixed(5)+'</td><td>'+ev.duration.toFixed(5)+'</td><td>'+(ev.depth/Math.max(Math.abs(reference),Number.EPSILON)*100).toFixed(4)+' %</td><td>'+escapeHTML(ev.morphology)+'</td></tr>').join(''):'<tr><td colspan="5">Aucun creux candidat détecté.</td></tr>';
   const sourceRows=[['Source des données',source.kind||'Fichier CSV importé / démonstration'],['Cible',source.tic?'TIC '+source.tic:'Non renseignée'],['Observation MAST',source.obsid||'Non renseignée'],['Secteur TESS',source.sector||'Non renseigné'],['Produit FITS',source.filename||currentFileLabel||'—'],['Colonne de flux',source.fluxName||'Définie par le fichier CSV'],['Cadences reçues',source.total??'Non renseigné'],['Cadences écartées (QUALITY)',source.rejectedQuality??'Non renseigné'],['Cadences conservées avec un autre indicateur QUALITY',source.retainedFlagged??'Non renseigné'],['Masque QUALITY appliqué',source.qualityMask??'Non renseigné'],['Valeurs invalides',source.rejectedNaN??'Non renseigné'],['Intervalle temporel',dateRange],['Mesures analysées',points.length.toLocaleString('fr-FR')],['Méthode','Médiane glissante + MAD robuste local'],['Fenêtre',detected.windowSize+' points'],['Seuil','3 × sigma robuste local (sigma = 1,4826 × MAD)']];
-  content.innerHTML='<div class="dossier-grid">'+sourceRows.map(([k,v])=>'<div class="dossier-field"><small>'+escapeHTML(k)+'</small><strong>'+escapeHTML(v)+'</strong></div>').join('')+'</div><div class="recurrence-box"><strong>'+escapeHTML(recurrenceTitle)+'</strong><p>'+escapeHTML(recurrenceDetail)+'</p><small>Estimation exploratoire sur les intervalles entre creux détectés ; seuil de régularité heuristique (MAD relatif ≤ 15 %). Ce calcul n’est pas une recherche BLS et ne confirme pas une période orbitale.</small></div><h4>Creux candidats à vérifier</h4><div class="dossier-table-wrap"><table class="dossier-table"><thead><tr><th>#</th><th>Temps central</th><th>Durée</th><th>Profondeur relative</th><th>Lecture morphologique</th></tr></thead><tbody>'+eventRows+'</tbody></table></div><p class="dossier-caveat">La morphologie est un indicateur descriptif uniquement : elle ne permet pas de conclure à un transit, à une variabilité stellaire ou à un artefact instrumental. Il faut vérifier la répétition, les données de pixels, les indicateurs QUALITY, les tendances et les catalogues indépendants. Les temps restent dans l’échelle fournie par le fichier : aucune conversion temporelle n’est appliquée.</p>';
+  content.innerHTML='<div class="dossier-grid">'+sourceRows.map(([k,v])=>'<div class="dossier-field"><small>'+escapeHTML(k)+'</small><strong>'+escapeHTML(v)+'</strong></div>').join('')+'</div><div class="bls-box"><strong>'+escapeHTML(blsTitle)+'</strong><p>'+escapeHTML(blsDetail)+'</p><small>Recherche BLS simplifiée sur la courbe complète, par repliement de phase et fenêtres rectangulaires. La meilleure statistique trouvée est un candidat à examiner, pas une détection validée.</small></div><div class="recurrence-box"><strong>'+escapeHTML(recurrenceTitle)+'</strong><p>'+escapeHTML(recurrenceDetail)+'</p><small>Estimation exploratoire sur les intervalles entre creux détectés ; seuil de régularité heuristique (MAD relatif ≤ 15 %). Ce calcul n’est pas une recherche BLS et ne confirme pas une période orbitale.</small></div><h4>Creux candidats à vérifier</h4><div class="dossier-table-wrap"><table class="dossier-table"><thead><tr><th>#</th><th>Temps central</th><th>Durée</th><th>Profondeur relative</th><th>Lecture morphologique</th></tr></thead><tbody>'+eventRows+'</tbody></table></div><p class="dossier-caveat">La morphologie est un indicateur descriptif uniquement : elle ne permet pas de conclure à un transit, à une variabilité stellaire ou à un artefact instrumental. Il faut vérifier la répétition, les données de pixels, les indicateurs QUALITY, les tendances et les catalogues indépendants. Les temps restent dans l’échelle fournie par le fichier : aucune conversion temporelle n’est appliquée.</p>';
 }
 // Recherche de données TESS dans l'archive officielle MAST.
 const ticInput=document.getElementById('tic-search');

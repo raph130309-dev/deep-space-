@@ -24,3 +24,65 @@ test('parses a real public TESS SPOC light-curve FITS file from MAST', async () 
     clearTimeout(timeout);
   }
 }, { timeout: 120000 });
+
+test('parses several real TESS sectors for the same TIC target', async () => {
+  const tic = '25155310';
+  const request = {
+    service: 'Mast.Caom.Filtered',
+    format: 'json',
+    params: {
+      columns: '*',
+      filters: [
+        { paramName: 'target_name', values: ['TIC ' + tic], separator: ',' },
+        { paramName: 'obs_collection', values: ['TESS'], separator: ',' },
+        { paramName: 'dataproduct_type', values: ['timeseries'], separator: ',' }
+      ]
+    }
+  };
+  const searchResponse = await fetch('https://mast.stsci.edu/api/v0/invoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'request=' + encodeURIComponent(JSON.stringify(request)) + '&format=json'
+  });
+  assert.equal(searchResponse.ok, true, 'MAST observation search failed');
+  const searchPayload = await searchResponse.json();
+  assert.notEqual(searchPayload.status, 'ERROR', searchPayload.msg || 'MAST search returned an error');
+  const observations = Array.isArray(searchPayload) ? searchPayload : (searchPayload.data || []);
+  assert.ok(observations.length >= 2, 'Expected at least two TESS observations for TIC ' + tic);
+
+  const parsedSectors = [];
+  for (const observation of observations) {
+    if (parsedSectors.length >= 3) break;
+    const obsid = observation.obsid;
+    if (!obsid) continue;
+    const productRequest = {
+      service: 'Mast.Caom.Products',
+      format: 'json',
+      params: { obsid }
+    };
+    const productResponse = await fetch('https://mast.stsci.edu/api/v0/invoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'request=' + encodeURIComponent(JSON.stringify(productRequest)) + '&format=json'
+    });
+    if (!productResponse.ok) continue;
+    const productPayload = await productResponse.json();
+    if (productPayload.status === 'ERROR') continue;
+    const products = Array.isArray(productPayload) ? productPayload : (productPayload.data || []);
+    const product = products.find(item => String(item.productFilename || '').toLowerCase().endsWith('_lc.fits') && item.dataURI);
+    if (!product) continue;
+    const fileResponse = await fetch('https://mast.stsci.edu/api/v0.1/Download/file?uri=' + encodeURIComponent(product.dataURI));
+    if (!fileResponse.ok) continue;
+    const result = parseTessFits(await fileResponse.arrayBuffer());
+    assert.ok(result.points.length > 100, 'Expected usable cadences in ' + product.productFilename);
+    parsedSectors.push({
+      obsid,
+      sector: observation.sequence_number,
+      filename: product.productFilename,
+      cadences: result.points.length,
+      fluxName: result.fluxName
+    });
+  }
+  assert.ok(parsedSectors.length >= 2, 'Could parse only ' + parsedSectors.length + ' real TESS light curve(s); expected at least two.');
+  console.log('Parsed multiple MAST curves for TIC ' + tic + ': ' + JSON.stringify(parsedSectors));
+}, { timeout: 240000 });
